@@ -30,6 +30,5 @@ resources/_gen/
 
 .env
 .env.*
-!.env.example
 
 CLAUDE.md
