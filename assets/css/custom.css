@@ -1,0 +1,555 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,400&family=Shippori+Mincho+B1:wght@500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap");
+
+/* ===== 配色・タイポグラフィ =====
+   方針: 装飾は足さない。紙面の余白・罫線・明朝見出しで見せる。
+   アクセント色は、リンクと現在地の表示だけに使う。 */
+:root {
+    --radius: 6px;
+    --theme: #ffffff;
+    --entry: #ffffff;
+    --primary: #1b1d22;
+    --secondary: #555a63;
+    --tertiary: #e3dfd4;
+    --content: #2b2e35;
+    --code-block-bg: #1f2430;
+    --code-bg: #efece3;
+    --border: #dcd8cc;
+    --accent: #2f5d4c;
+    --serif: "Newsreader", "Shippori Mincho B1", "Hiragino Mincho ProN", "Noto Serif CJK JP", serif;
+    --sans: "Inter", "Zen Kaku Gothic New", "Hiragino Sans", "Noto Sans CJK JP", sans-serif;
+}
+
+:root[data-theme="dark"] {
+    --theme: #14161b;
+    --entry: #1c1f26;
+    --primary: #ece9e2;
+    --secondary: #9aa0ab;
+    --tertiary: #2a2e37;
+    --content: #cfd0d4;
+    --code-block-bg: #1a1d24;
+    --code-bg: #21252d;
+    --border: #2a2e37;
+    --accent: #86bfab;
+}
+
+/* PaperModは一覧ページだけ背景を--code-bgにする。記事ページと同じ色にそろえる */
+.list,
+:root[data-theme="dark"] .list {
+    background: var(--theme);
+}
+
+body {
+    background: var(--theme);
+    font-family: var(--sans);
+    letter-spacing: 0.01em;
+    -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, h5,
+.post-title, .entry-header h2, .logo a {
+    font-family: var(--serif);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+
+a {
+    color: var(--accent);
+}
+
+.post-content a {
+    text-decoration-thickness: 1px;
+    text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
+    text-underline-offset: 4px;
+}
+
+/* ===== ヘッダー ===== */
+.header {
+    margin-bottom: 0;
+}
+
+.logo a {
+    color: var(--primary);
+    font-size: 1.3rem;
+    letter-spacing: 0.06em;
+}
+
+.nav a, #menu a {
+    color: var(--secondary);
+    font-size: 1.1rem;
+    letter-spacing: 0.06em;
+}
+
+#menu a:hover, #menu .active {
+    color: var(--primary);
+}
+
+/* ===== トップの紹介 ===== */
+.first-entry.home-info {
+    min-height: 0;
+    margin: 3rem 0 0;
+    padding-bottom: 2rem;
+    border-bottom: 1px solid var(--border);
+}
+
+.first-entry.home-info .entry-header h1 {
+    font-size: 2.8rem;
+    letter-spacing: 0.08em;
+    margin-bottom: 0.4rem;
+}
+
+.home-info .entry-content {
+    color: var(--secondary);
+    font-size: 1.25rem;
+    line-height: 1.9;
+}
+
+/* ===== 記事一覧: 箱をやめて、罫線で区切る目次にする ===== */
+.post-entry {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    column-gap: 1.6rem;
+    align-items: start;
+    margin: 0;
+    padding: 1.6rem 0;
+    background: none;
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
+    box-shadow: none;
+    transition: none;
+}
+
+.post-entry:first-of-type {
+    border-top: 0;
+}
+
+.post-entry:hover,
+.post-entry:focus-within {
+    transform: none;
+    border-color: var(--border);
+}
+
+/* PaperModは、タグ・カテゴリ一覧(.tag-entry)ではカバー画像を非表示にする。ここでも出す */
+.tag-entry .entry-cover {
+    display: block;
+}
+
+.post-entry .entry-cover {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+    margin: 0;
+    overflow: hidden;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+}
+
+.post-entry .entry-cover img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 0;
+    transition: transform 500ms ease;
+}
+
+.post-entry:hover .entry-cover img {
+    transform: scale(1.03);
+}
+
+.post-entry .entry-header,
+.post-entry .entry-content,
+.post-entry .entry-footer {
+    grid-column: 2;
+}
+
+.post-entry .entry-header h2 {
+    font-size: 1.65rem;
+    line-height: 1.55;
+    margin: 0;
+    color: var(--primary);
+    transition: color 200ms ease;
+}
+
+.post-entry:hover .entry-header h2 {
+    color: var(--accent);
+}
+
+.post-entry .entry-content {
+    margin: 0.55rem 0 0.7rem;
+    color: var(--secondary);
+    font-size: 1.12rem;
+    line-height: 1.85;
+    -webkit-line-clamp: 2;
+}
+
+.post-entry .entry-footer {
+    color: var(--secondary);
+    font-size: 1rem;
+}
+
+/* 画像を持たない記事は、文字だけを全幅で出す */
+.post-entry:not(:has(.entry-cover)) {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.post-entry:not(:has(.entry-cover)) .entry-header,
+.post-entry:not(:has(.entry-cover)) .entry-content,
+.post-entry:not(:has(.entry-cover)) .entry-footer {
+    grid-column: 1;
+}
+
+@media (max-width: 640px) {
+    .post-entry {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 1.4rem 0;
+    }
+
+    .post-entry .entry-cover {
+        grid-row: auto;
+        margin-bottom: 0.9rem;
+    }
+
+    .post-entry .entry-header,
+    .post-entry .entry-content,
+    .post-entry .entry-footer {
+        grid-column: 1;
+    }
+}
+
+/* ===== 記事ページ ===== */
+.post-single .post-title {
+    font-size: 2.4rem;
+    line-height: 1.45;
+    letter-spacing: 0.03em;
+}
+
+@media (max-width: 640px) {
+    .post-single .post-title {
+        font-size: 2rem;
+    }
+}
+
+.post-meta {
+    color: var(--secondary);
+    font-size: 1.05rem;
+}
+
+.post-content {
+    font-size: 1.3125rem;
+    line-height: 1.9;
+    color: var(--content);
+}
+
+.post-content h2 {
+    font-size: 1.8rem;
+    line-height: 1.5;
+    margin: 3rem 0 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--border);
+}
+
+.post-content h3 {
+    font-size: 1.45rem;
+    line-height: 1.55;
+    margin: 2.2rem 0 0.7rem;
+}
+
+.post-content blockquote {
+    margin: 1.6rem 0;
+    padding: 0.2rem 0 0.2rem 1.2rem;
+    border-left: 2px solid var(--accent);
+    color: var(--secondary);
+}
+
+.post-content img {
+    border-radius: var(--radius);
+}
+
+.post-single .toc {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: transparent;
+    font-size: 1.12rem;
+}
+
+.post-single .toc summary {
+    color: var(--secondary);
+}
+
+.post-single .toc ul {
+    list-style: none;
+    padding-left: 0.3rem;
+}
+
+.post-single .toc ul ul {
+    padding-left: 1.2rem;
+}
+
+.post-single .toc li {
+    margin: 0.35rem 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .post-entry .entry-cover img,
+    .post-entry .entry-header h2 {
+        transition: none;
+    }
+
+    .post-entry:hover .entry-cover img {
+        transform: none;
+    }
+}
+
+/* ===== 記事一覧カードのタグ表示 ===== */
+.entry-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    column-gap: 0.8rem;
+    row-gap: 0.4rem;
+}
+
+.entry-tags {
+    margin: 0;
+    justify-content: flex-end;
+}
+
+.entry-tags a {
+    font-size: 15px;
+    line-height: 32px;
+    padding: 0 13px;
+}
+
+/* ===== 右余白のカテゴリ・タグ一覧サイドバー ===== */
+/* コンテンツ幅(--nav-width: 1024px)の外側に十分な余白がある広い画面でのみ表示する */
+.taxonomy-sidebar {
+    display: none;
+}
+
+@media (min-width: 1700px) {
+    .taxonomy-sidebar {
+        display: block;
+        position: fixed;
+        top: 140px;
+        right: 32px;
+        width: 260px;
+        max-height: calc(100vh - 180px);
+        overflow-y: auto;
+    }
+
+    .taxonomy-sidebar-group {
+        margin-bottom: 1.8rem;
+    }
+
+    .taxonomy-sidebar-group h3 {
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: var(--primary);
+        margin: 0 0 0.8rem;
+    }
+
+    .taxonomy-sidebar-group ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    .taxonomy-sidebar-group a {
+        display: inline-block;
+        padding: 0.4rem 0.9rem;
+        border-radius: 999px;
+        background: var(--code-bg);
+        border: 1px solid var(--border);
+        color: var(--secondary);
+        font-size: 0.95rem;
+        text-decoration: none;
+    }
+
+    .taxonomy-sidebar-group a:hover {
+        background: var(--border);
+        color: var(--content);
+    }
+}
+
+/* ===== コピーボタン ===== */
+.codeblock-wrapper {
+    position: relative;
+}
+
+.copy-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    padding: 5px 10px;
+    background-color: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+    transition: opacity 150ms ease;
+}
+
+.copy-btn:hover {
+    opacity: 0.85;
+}
+
+/* ===== リアクションボタン ===== */
+.reaction-mount {
+    margin: 2rem 0 0.5rem;
+}
+
+.reaction-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.7rem;
+}
+
+.reaction-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.9rem 1.8rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--entry);
+    color: var(--content);
+    font-size: 1.4rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 150ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 150ms ease, border-color 150ms ease;
+}
+
+.reaction-button:hover:not(:disabled) {
+    border-color: var(--accent);
+    box-shadow: 0 8px 20px -10px rgba(63, 109, 92, 0.35);
+    transform: translateY(-2px) scale(1.03);
+}
+
+.reaction-button:active:not(:disabled) {
+    transform: translateY(0) scale(0.97);
+}
+
+.reaction-button:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+/* ===== コメント欄 ===== */
+.comment-section {
+    margin: 2.5rem 0 1rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border);
+}
+
+.comment-heading {
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin-bottom: 1rem;
+}
+
+.comment-list {
+    list-style: none;
+    margin: 0 0 1.5rem;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.comment-item {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 0.9rem 1.1rem;
+    background: var(--entry);
+}
+
+.comment-meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: 0.8rem;
+    color: var(--secondary);
+    margin-bottom: 0.4rem;
+}
+
+.comment-author {
+    font-weight: 600;
+}
+
+.comment-body {
+    margin: 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+    line-height: 1.6;
+}
+
+.comment-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+    max-width: 32rem;
+}
+
+.comment-input,
+.comment-textarea {
+    width: 100%;
+    padding: 0.7rem 0.9rem;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--entry);
+    color: var(--content);
+    font-family: inherit;
+    font-size: 0.95rem;
+    resize: vertical;
+}
+
+.comment-input:focus,
+.comment-textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+}
+
+/* ハニーポット: 見た目上は完全に隠すが、DOM上には存在させてbotに拾わせる */
+.comment-honeypot {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+    left: -9999px;
+}
+
+.comment-submit {
+    align-self: flex-start;
+    padding: 0.7rem 1.6rem;
+    border: none;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--theme);
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 150ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 150ms ease;
+}
+
+.comment-submit:hover:not(:disabled) {
+    transform: translateY(-2px) scale(1.02);
+}
+
+.comment-submit:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.comment-status {
+    font-size: 0.85rem;
+    color: var(--accent);
+}
+
+.comment-status-error {
+    color: #b3423a;
+}

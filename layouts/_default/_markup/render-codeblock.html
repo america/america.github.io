@@ -1,0 +1,7 @@
+<div class="codeblock-wrapper">
+    {{ $id := printf "codeblock-%d" .Ordinal }}
+    <pre>
+        <code id="{{ $id }}" class="language-{{ .Type }}">{{ .Inner | safeHTML }}</code>
+    </pre>
+    <button class="copy-btn" onclick="copyToClipboard('{{ $id }}', this)">Copy</button>
+</div>

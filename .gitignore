@@ -1,0 +1,35 @@
+~/.config/nvim/backup/
+~/.config/nvim/undo/
+
+public/
+node_modules/
+package-lock.json
+resources/
+content/posts/my-second-post.md.bak
+
+# 自動生成されたCSSとJS
+assets/css/stylesheet.*.css
+
+# 不要なコンテンツ
+docsy-example/
+content/en/
+content/ja/
+
+# テーマの変更（未追跡・変更内容確認）
+themes/*
+
+# Node.js関連
+node_modules/
+package-lock.json
+.hugo_build.lock
+
+baseof_diff.txt
+check_theme_updates.sh
+public/
+resources/_gen/
+
+.env
+.env.*
+!.env.example
+
+CLAUDE.md
