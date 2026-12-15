@@ -41,10 +41,41 @@ cover:
 
 iPhone は Apple の仕様で、ボタン1つでの直接インストールができません（App Store 公開には毎年 15,000 円ほどの費用がかかるため、現在は未公開です）。
 
-パソコンをお持ちで **AltStore / SideStore / Sideloadly** などを使える方は、下の iPhone 用ファイルをダウンロードして署名・転送することで使えます（iOS 16 以上対応）。
+### iPhone だけで入れられますか
 
-* [iPhone 用ファイル（v0.1.4-ios）をダウンロード](https://github.com/america/Kanade/releases/tag/v0.1.4-ios)
-* 導入後、iPhone の「設定」→「一般」→「キーボード」→「キーボード」→「新しいキーボードを追加」から **Kanade** を追加してください。
+今の Kanade は、iPhone だけでは入れられません。最初の1回は、パソコン（Windows または Mac）が必要です。
+
+配布している iPhone 用ファイル（約 25 MB の `.ipa`）には、署名がついていません。iPhone に入れるには、自分の Apple ID で署名する必要があります。その作業を、パソコンで動くツールが行います。
+
+* [iPhone 用ファイル（v0.1.4-ios）をダウンロード](https://github.com/america/Kanade/releases/tag/v0.1.4-ios)（iOS 16 以上）
+
+### ツールごとの違い
+
+| ツール | パソコンが必要な場面 |
+|---|---|
+| AltStore | 入れるとき。7日ごとの更新も、AltServer を動かしているパソコンと同じ Wi-Fi につなぐ必要があります |
+| SideStore | 最初の1回だけ（SideStore 本体の導入と、ペアリングファイルの作成）。そのあとの更新は iPhone だけでできます |
+| Sideloadly | 入れるとき（パソコンから署名して iPhone へ転送します） |
+
+パソコンを使うのが最初の1回で済むのは SideStore です。手順は公式の資料にあります。
+
+* [SideStore の導入手順（公式）](https://wiki.sidestore.io/guides/install)
+* [AltStore の導入手順（公式）](https://faq.altstore.io/altstore-classic/your-altstore)
+
+### 無料の Apple ID で入れるときの制限
+
+* 署名は7日で切れます。切れるとキーボードが使えなくなるので、7日ごとに更新が必要です。
+* 同時に入れられるアプリは3つまでです。
+* アプリごとの登録番号（App ID）は、7日間に10個までです。キーボードのような拡張機能も、1つにつき1個数えます。
+* 有料の Apple Developer アカウントなら、署名は最長1年もちます。
+
+### パソコンなしで入れる方法
+
+日本でも、iOS 26.2 以降の iPhone では、App Store 以外のアプリストアが使えます。その1つの AltStore PAL を使えば、パソコンなしでアプリを入れられます。ただし、ストアにアプリを載せるには、作る側が Apple に登録して審査を受ける必要があります。Kanade は今のところ対応していません。
+
+### 入れたあとの設定
+
+iPhone の「設定」→「一般」→「キーボード」→「キーボード」→「新しいキーボードを追加」から **Kanade** を追加してください。
 
 ---
 
