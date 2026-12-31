@@ -1,0 +1,2061 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MHWilds スキルシミュレーター</title>
+  <style>
+    :root {
+      --bg: #0f1218;
+      --panel: #171c26;
+      --panel-2: #1f2634;
+      --border: #2c3649;
+      --text: #e6ecf5;
+      --muted: #93a1b8;
+      --accent: #e0a94c;
+      --accent-soft: rgba(224, 169, 76, 0.16);
+      --blue: #58a6ff;
+      --green: #4cc38a;
+      --red: #ef6461;
+      --purple: #b388ff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Noto Sans JP", "Hiragino Sans", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    header {
+      background: #12161f;
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 18px;
+      color: var(--accent);
+      letter-spacing: 0.03em;
+    }
+    .header-tabs {
+      display: flex;
+      gap: 8px;
+    }
+    .tab-btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 12px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .tab-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 430px 1fr;
+      gap: 16px;
+      padding: 16px 20px;
+      max-width: 1560px;
+      margin: 0 auto;
+    }
+    @media (max-width: 1024px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .card-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+      margin: 0 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    input[type="text"], input[type="number"], select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 9px;
+      font-size: 13px;
+    }
+    input[type="text"]:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    button {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      cursor: pointer;
+      font-size: 13px;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    button:hover { border-color: var(--accent); }
+    .btn-primary {
+      background: var(--accent);
+      color: #141414;
+      border-color: var(--accent);
+      font-weight: 700;
+      padding: 10px 18px;
+      font-size: 14px;
+      width: 100%;
+    }
+    .btn-primary:hover { filter: brightness(1.08); }
+    .btn-sm { padding: 3px 8px; font-size: 12px; }
+    .btn-danger { color: var(--red); border-color: rgba(239, 100, 97, 0.4); }
+    .chip-wrap { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+    .chip {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 12px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .chip:hover { border-color: var(--accent); color: var(--accent); }
+    .chip.on {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .skill-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .skill-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      gap: 8px;
+    }
+    .skill-item .name { font-weight: 600; }
+    .skill-item .sub { font-size: 11px; color: var(--muted); }
+    .lv-ctrl { display: flex; align-items: center; gap: 4px; }
+    .lv-badge {
+      min-width: 38px;
+      text-align: center;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .ac-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+    }
+    .ac-wrap input[type="text"] {
+      width: 100%;
+    }
+    .ac-wrap input.has-value {
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .ac-list {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      max-height: 240px;
+      overflow-y: auto;
+      background: #10141c;
+      border: 1px solid var(--accent);
+      border-radius: 6px;
+      margin-top: 2px;
+      z-index: 50;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.6);
+    }
+    .dropdown-results {
+      max-height: 210px;
+      overflow-y: auto;
+      background: #10141c;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      margin-top: 4px;
+    }
+    .dropdown-row {
+      padding: 6px 10px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+    }
+    .dropdown-row:hover { background: var(--panel-2); color: var(--accent); }
+    .fix-grid {
+      display: grid;
+      grid-template-columns: 44px 1fr auto;
+      gap: 6px;
+      align-items: center;
+    }
+    #more-skills-area, #status-text {
+      scroll-margin-top: 74px;
+    }
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .result-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .result-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+    }
+    .result-rank { font-weight: 700; color: var(--accent); font-size: 15px; }
+    .free-slot-pill {
+      background: rgba(76, 195, 138, 0.14);
+      border: 1px solid rgba(76, 195, 138, 0.45);
+      color: var(--green);
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-weight: 600;
+      font-size: 12.5px;
+    }
+    .armor-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 10px;
+      font-size: 13px;
+    }
+    .armor-table td {
+      padding: 4px 6px;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+    .part-col { width: 42px; color: var(--muted); font-weight: 600; }
+    .slot-col { width: 70px; font-family: monospace; color: var(--blue); font-size: 14px; }
+    .act-col { width: 112px; text-align: right; }
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-size: 12px;
+      margin: 2px 4px 2px 0;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+    }
+    .badge.req-weapon {
+      background: rgba(88, 166, 255, 0.16);
+      border-color: var(--blue);
+      color: #8cc4ff;
+      font-weight: 600;
+    }
+    .badge.req {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .skill-item.weapon-item {
+      border-left: 3px solid var(--blue);
+    }
+    .skill-item.armor-item {
+      border-left: 3px solid var(--accent);
+    }
+    .skill-item.series-item {
+      border-left: 3px solid var(--purple);
+    }
+    .badge.series {
+      background: rgba(179, 136, 255, 0.16);
+      border-color: rgba(179, 136, 255, 0.5);
+      color: var(--purple);
+      font-weight: 600;
+    }
+    .badge.deco {
+      background: rgba(88, 166, 255, 0.12);
+      border-color: rgba(88, 166, 255, 0.4);
+      color: #a9d1ff;
+    }
+    .res-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+    .res-pos { color: var(--blue); font-weight: 600; }
+    .res-neg { color: var(--red); font-weight: 600; }
+    .section-label {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin: 8px 0 4px;
+      font-weight: 600;
+    }
+    .hidden { display: none !important; }
+    .warn-box {
+      background: rgba(239, 100, 97, 0.12);
+      border: 1px solid rgba(239, 100, 97, 0.4);
+      color: #ffb4b2;
+      padding: 8px 10px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+      font-size: 12.5px;
+    }
+    .unlock-tag {
+      display: inline-block;
+      font-size: 10.5px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      margin-left: 5px;
+      background: rgba(224, 169, 76, 0.14);
+      border: 1px solid rgba(224, 169, 76, 0.45);
+      color: var(--accent);
+      vertical-align: middle;
+    }
+    .unlock-box {
+      background: rgba(224, 169, 76, 0.10);
+      border: 1px solid rgba(224, 169, 76, 0.45);
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      font-size: 12.5px;
+    }
+    .clickable-equip {
+      cursor: pointer;
+      color: var(--text);
+      text-decoration: underline dotted rgba(224, 169, 76, 0.55);
+      text-underline-offset: 3px;
+    }
+    .clickable-equip:hover {
+      color: var(--accent);
+      text-decoration: underline solid var(--accent);
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.68);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+    .modal-card {
+      background: var(--panel);
+      border: 1px solid var(--accent);
+      border-radius: 12px;
+      padding: 16px 18px;
+      max-width: 460px;
+      width: 100%;
+      max-height: 82vh;
+      overflow-y: auto;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.7);
+    }
+    .mat-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 5px 8px;
+      background: var(--panel-2);
+      border-radius: 6px;
+      margin-bottom: 5px;
+      font-size: 13px;
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--accent);
+      color: #111;
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: 8px;
+      z-index: 99;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>MHWilds スキルシミュレーター</h1>
+    <div class="header-tabs">
+      <button class="tab-btn active" id="tab-sim" onclick="switchTab('sim')">シミュレーター</button>
+      <button class="tab-btn" id="tab-decos" onclick="switchTab('decos')">所持装飾品 (<span id="owned-deco-count">0</span>)</button>
+      <button class="tab-btn" id="tab-charms" onclick="switchTab('charms')">手持ち護石登録</button>
+      <button class="tab-btn" id="tab-mysets" onclick="switchTab('mysets')">マイセット (<span id="myset-count">0</span>)</button>
+    </div>
+  </header>
+
+  <main id="view-sim" class="layout">
+    <!-- Left panel: Search conditions -->
+    <section>
+      <div class="card">
+        <div class="card-title">
+          <span>1. 武器設定・武器スキル</span>
+          <div class="row">
+            <button class="btn-sm" onclick="setWeaponSlots(3,3,3)">3-3-3</button>
+            <button class="btn-sm" onclick="setWeaponSlots(3,2,1)">3-2-1</button>
+            <button class="btn-sm" onclick="setWeaponSlots(0,0,0)">なし</button>
+            <button class="btn-sm btn-danger" onclick="clearWeaponSkills()">武器クリア</button>
+          </div>
+        </div>
+        <div class="row" style="margin-bottom: 8px;">
+          <span style="color:var(--muted);font-size:12px;">生産武器読込:</span>
+          <div id="weapon-preset-wrap" class="ac-wrap" style="flex:1;"></div>
+          <button class="btn-sm" onclick="clearWeaponPreset()">×</button>
+        </div>
+        <div class="row" style="margin-bottom: 8px;">
+          <span style="color:var(--muted);font-size:12px;">武器スロ:</span>
+          <select id="ws1"><option value="0">-</option><option value="1">①</option><option value="2">②</option><option value="3" selected>③</option></select>
+          <select id="ws2"><option value="0">-</option><option value="1">①</option><option value="2">②</option><option value="3" selected>③</option></select>
+          <select id="ws3"><option value="0">-</option><option value="1">①</option><option value="2">②</option><option value="3" selected>③</option></select>
+        </div>
+        <div class="row" style="margin-bottom: 8px;">
+          <span style="color:var(--muted);font-size:12px;">武器シリーズ/グループ:</span>
+          <div id="w-series-1-wrap" class="ac-wrap" style="min-width:140px;"></div>
+          <div id="w-series-2-wrap" class="ac-wrap" style="min-width:140px;"></div>
+        </div>
+        <div id="weapon-innate-box" class="hidden" style="margin-bottom: 8px;">
+          <div class="section-label" style="color:var(--green);">武器固有スキル（自動付与・クリックで解除）</div>
+          <div class="chip-wrap" id="weapon-innate-list"></div>
+        </div>
+
+        <div class="section-label" style="display:flex;align-items:center;gap:6px;">
+          <button class="btn-sm" id="weapon-tab-quick" onclick="switchWeaponSkillTab('quick')" style="border-color:var(--blue);color:#8cc4ff;">よく使う武器スキル</button>
+          <button class="btn-sm" id="weapon-tab-all" onclick="switchWeaponSkillTab('all')">全スキル</button>
+        </div>
+        <input type="text" id="weapon-skill-search" placeholder="武器スキルを検索 (例: 集中 / 超会心 / 達人芸 / 攻撃)" style="width:100%;" oninput="renderWeaponSkillDropdown()" />
+        <div id="weapon-skill-dropdown" class="dropdown-results hidden"></div>
+        <div class="chip-wrap" id="quick-weapon-skills"></div>
+        <div id="all-weapon-skills" class="hidden" style="max-height:220px;overflow-y:auto;margin-top:6px;padding:6px;background:var(--bg);border:1px solid var(--border);border-radius:6px;"></div>
+        <div class="skill-list" id="selected-weapon-skills"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>2. 防具スキル・シリーズ / グループ</span>
+          <button class="btn-sm btn-danger" onclick="clearArmorSkills()">防具クリア</button>
+        </div>
+        <input type="text" id="armor-skill-search" placeholder="防具・シリーズスキルを検索 (例: 弱点特効 / 根性 / 緩衝)" style="width:100%;" oninput="renderArmorSkillDropdown()" />
+        <div id="armor-skill-dropdown" class="dropdown-results hidden"></div>
+
+        <div class="section-label" style="display:flex;align-items:center;gap:6px;">
+          <button class="btn-sm active" id="armor-tab-quick" onclick="switchArmorSkillTab('quick')" style="border-color:var(--accent);color:var(--accent);">よく使う防具スキル</button>
+          <button class="btn-sm" id="armor-tab-all" onclick="switchArmorSkillTab('all')">全スキル</button>
+        </div>
+        <div class="chip-wrap" id="quick-armor-skills"></div>
+        <div id="all-armor-skills" class="hidden" style="max-height:240px;overflow-y:auto;margin-top:6px;padding:6px;background:var(--bg);border:1px solid var(--border);border-radius:6px;"></div>
+
+        <div class="section-label" style="display:flex;align-items:center;gap:6px;">
+          <button class="btn-sm" id="series-tab-quick" onclick="switchSeriesSkillTab('quick')" style="border-color:var(--purple);color:var(--purple);">よく使うシリーズ / グループ</button>
+          <button class="btn-sm" id="series-tab-all" onclick="switchSeriesSkillTab('all')">全スキル</button>
+        </div>
+        <div class="chip-wrap" id="quick-series-skills"></div>
+        <div id="all-series-skills" class="hidden" style="max-height:220px;overflow-y:auto;margin-top:6px;padding:6px;background:var(--bg);border:1px solid var(--border);border-radius:6px;"></div>
+
+        <div class="section-label">選択中の防具・シリーズスキル</div>
+        <div class="skill-list" id="selected-armor-skills"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>3. 除外・固定・並び順</span>
+          <button class="btn-sm" onclick="clearFixes()">固定解除</button>
+        </div>
+        <div class="section-label">クイック除外</div>
+        <div class="chip-wrap" id="quick-excludes">
+          <span class="chip" data-kw="ベイル,オメガ" onclick="toggleQuickExclude(this)">オメガ / ベイル除外</span>
+          <span class="chip" data-kw="ゴグ" onclick="toggleQuickExclude(this)">ゴグマ除外</span>
+          <span class="chip" data-kw="γ" onclick="toggleQuickExclude(this)">歴戦王γ除外</span>
+        </div>
+        <div class="row" style="margin-top:8px;">
+          <input type="text" id="exclude-input" placeholder="追加の除外ワード (スペース区切り)" style="flex:1;" />
+        </div>
+        <div id="excluded-words-box" class="hidden">
+          <div class="section-label" style="color:var(--red);display:flex;justify-content:space-between;align-items:center;">
+            <span>除外中の防具・ワード（クリックで解除）</span>
+            <button class="btn-sm btn-danger" onclick="clearExcludeWords()">全解除</button>
+          </div>
+          <div class="chip-wrap" id="excluded-words-list"></div>
+        </div>
+
+        <div class="row" style="margin-top:8px;">
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:12.5px;">
+            <input type="checkbox" id="owned-decos-only" onchange="saveState()" />
+            <span>登録済みの所持装飾品のみで検索</span>
+          </label>
+          <button class="btn-sm" onclick="switchTab('decos')">装飾品を登録</button>
+        </div>
+        <div class="row" style="margin-top:6px;">
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:12.5px;">
+            <input type="checkbox" id="use-transcend-slots" onchange="saveState()" />
+            <span>限界突破スロットで計算（レア5・6拡張）</span>
+          </label>
+        </div>
+
+        <div id="excluded-decos-box" class="hidden">
+          <div class="section-label" style="color:var(--red);">未所持の装飾品（クリックで解除）</div>
+          <div class="chip-wrap" id="excluded-decos-list"></div>
+        </div>
+
+        <div class="section-label">部位・護石の固定</div>
+        <div class="fix-grid" id="fix-controls"></div>
+
+        <div class="section-label">最低属性耐性（耐性スキル込み・空欄で指定なし）</div>
+        <div class="row" style="gap:6px;">
+          <label style="font-size:12px;">火 <input type="number" id="min-res-fire" placeholder="-" style="width:54px;padding:4px 6px;" oninput="saveState()" /></label>
+          <label style="font-size:12px;">水 <input type="number" id="min-res-water" placeholder="-" style="width:54px;padding:4px 6px;" oninput="saveState()" /></label>
+          <label style="font-size:12px;">雷 <input type="number" id="min-res-thunder" placeholder="-" style="width:54px;padding:4px 6px;" oninput="saveState()" /></label>
+          <label style="font-size:12px;">氷 <input type="number" id="min-res-ice" placeholder="-" style="width:54px;padding:4px 6px;" oninput="saveState()" /></label>
+          <label style="font-size:12px;">龍 <input type="number" id="min-res-dragon" placeholder="-" style="width:54px;padding:4px 6px;" oninput="saveState()" /></label>
+        </div>
+
+        <div class="row" style="margin-top:10px; justify-content:space-between;">
+          <label style="font-size:12.5px;">並び順:
+            <select id="sort-by">
+              <option value="slots">空きスロット優先</option>
+              <option value="defense">防御力優先</option>
+              <option value="fire">火耐性優先</option>
+              <option value="water">水耐性優先</option>
+              <option value="thunder">雷耐性優先</option>
+              <option value="ice">氷耐性優先</option>
+              <option value="dragon">龍耐性優先</option>
+            </select>
+          </label>
+          <label style="font-size:12.5px;">件数:
+            <select id="max-results">
+              <option value="10">10件</option>
+              <option value="20" selected>20件</option>
+              <option value="30">30件</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="row" style="margin-top:12px;">
+          <button class="btn-primary" id="search-btn" onclick="runSearch()" style="flex:1;">この条件で検索</button>
+          <button id="more-btn" onclick="runMoreSkills()" style="padding:10px 12px;border-color:var(--green);color:var(--green);font-weight:700;">追加スキル検索</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right panel: Results -->
+    <section>
+      <div class="status-bar">
+        <span id="status-text">左でスキルを選んで「この条件で検索」を押してください。</span>
+        <div class="row">
+          <button class="btn-sm" onclick="applyPreset('gs_default')">プリセット: 大剣汎用</button>
+          <button class="btn-sm" onclick="applyPreset('gs_tensou')">プリセット: 天滄無窮・大剣</button>
+        </div>
+      </div>
+      <div id="warnings-area"></div>
+      <div id="more-skills-area" class="hidden"></div>
+      <div id="results-area"></div>
+    </section>
+  </main>
+
+  <!-- Owned Decorations View -->
+  <section id="view-decos" class="hidden" style="max-width:960px;margin:20px auto;padding:0 20px;">
+    <div class="card">
+      <div class="card-title">
+        <span>所持装飾品の管理（登録した個数以内で検索できます）</span>
+        <div class="row">
+          <button class="btn-sm" onclick="bulkSetDecos('single', 3)">単体珠を全部3個</button>
+          <button class="btn-sm" onclick="bulkSetDecos('armor', 3)">防具珠を全部3個</button>
+          <button class="btn-sm btn-danger" onclick="bulkSetDecos('clear', 0)">全部0にクリア</button>
+        </div>
+      </div>
+      <div class="row" style="margin-bottom:10px;">
+        <input type="text" id="deco-filter" placeholder="装飾品名・スキル名で検索 (例: 集中 / 挑戦 / 匠)" style="flex:1;" oninput="renderDecosManager()" />
+        <select id="deco-type-filter" onchange="renderDecosManager()">
+          <option value="all">すべて</option>
+          <option value="weapon">武器珠のみ</option>
+          <option value="armor">防具珠のみ</option>
+          <option value="combo">複合珠のみ</option>
+          <option value="owned">所持中のみ</option>
+        </select>
+        <button onclick="saveOwnedDecos()" style="border-color:var(--accent);color:var(--accent);font-weight:700;">保存</button>
+      </div>
+      <div id="decos-manager-list" class="skill-list" style="max-height:65vh;overflow-y:auto;"></div>
+    </div>
+  </section>
+
+  <!-- Custom Charms View -->
+  <section id="view-charms" class="hidden" style="max-width:860px;margin:20px auto;padding:0 20px;">
+    <div class="card">
+      <div class="card-title">手持ちの鑑定護石・カスタム護石を登録</div>
+      <div class="row" style="margin-bottom:8px;">
+        <input type="text" id="cc-name" placeholder="護石名 (例: 鑑定護石 弱特2・挑戦1)" style="flex:1;" />
+      </div>
+      <div class="row" style="margin-bottom:8px;">
+        <div id="cc-s1-wrap" class="ac-wrap"></div>
+        <input type="number" id="cc-v1" min="1" max="5" value="1" style="width:60px;" />
+        <div id="cc-s2-wrap" class="ac-wrap"></div>
+        <input type="number" id="cc-v2" min="0" max="5" value="0" style="width:60px;" />
+      </div>
+      <div class="row" style="margin-bottom:10px;">
+        <span style="color:var(--muted);font-size:12px;">防具スロ (例 2-1-0):</span>
+        <input type="text" id="cc-aslots" value="0-0-0" style="width:90px;" />
+        <span style="color:var(--muted);font-size:12px;">武器スロ (例 1-0-0):</span>
+        <input type="text" id="cc-wslots" value="0-0-0" style="width:90px;" />
+        <button onclick="saveCustomCharm()" style="border-color:var(--accent);color:var(--accent);font-weight:600;">登録</button>
+      </div>
+      <div id="custom-charms-list"></div>
+    </div>
+  </section>
+
+  <!-- Mysets View -->
+  <section id="view-mysets" class="hidden" style="max-width:1000px;margin:20px auto;padding:0 20px;">
+    <div id="mysets-area"></div>
+  </section>
+
+  <div id="mat-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeMatModal()">
+    <div class="modal-card">
+      <div class="card-title" style="margin-bottom:10px;">
+        <span id="mat-modal-title">必要素材</span>
+        <button class="btn-sm" onclick="closeMatModal()">×</button>
+      </div>
+      <div id="mat-modal-body"></div>
+    </div>
+  </div>
+
+  <footer style="text-align:center;padding:18px 16px;color:var(--muted);font-size:11.5px;border-top:1px solid var(--border);margin-top:24px;">
+    MHWilds スキルシミュレーター (ブラウザ完結 / HiGHS WASM) — License: GNU GPL v3 | Data: <a href="https://github.com/EXXXI/WildsSim" target="_blank" style="color:var(--accent);">EXXXI/WildsSim</a> (MIT), <a href="https://github.com/LartTyler/mhdb-wilds-data" target="_blank" style="color:var(--accent);">mhdb-wilds-data</a> (GPL v3)
+  </footer>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="./vendor/highs.js"></script>
+  <script src="./solver.js"></script>
+  <script>
+    const PARTS = ["head", "body", "arm", "waist", "leg"];
+    const PART_LABELS = { head: "頭", body: "胴", arm: "腕", waist: "腰", leg: "脚" };
+    const SLOT_ICON = ["―", "①", "②", "③"];
+    const QUICK_WEAPON_SKILLS = [
+      ["集中", 3], ["超会心", 3], ["達人芸", 1], ["見切り", 3],
+      ["攻撃", 3], ["攻めの守勢", 3], ["抜刀術【技】", 3], ["業物", 3],
+      ["匠", 3], ["火属性攻撃強化", 3], ["龍属性攻撃強化", 3],
+      ["弾導強化", 3], ["速射強化", 1], ["ガード性能", 3]
+    ];
+    const QUICK_ARMOR_SKILLS = [
+      ["弱点特効", 5], ["挑戦者", 5], ["渾身", 3], ["逆襲", 3],
+      ["力の解放", 5], ["耳栓", 2], ["緩衝", 1], ["早食い", 3],
+      ["納刀術", 3], ["気絶耐性", 3], ["精霊の加護", 3]
+    ];
+    const QUICK_SERIES_SKILLS = [
+      ["ヌシの魂", 3], ["海竜の渦雷", 2], ["煌雷竜の力", 2],
+      ["巨戟龍の黙示録", 2], ["鎖刃竜の飢餓", 2]
+    ];
+
+    let META = null;
+    let HIGHS = null;
+    const CUSTOM_CHARMS_KEY = "mhwilds_custom_charms_v1";
+    const OWNED_DECOS_KEY = "mhwilds_owned_decos_v1";
+    function getStoredCustomCharms() { try { return JSON.parse(localStorage.getItem(CUSTOM_CHARMS_KEY) || "[]"); } catch { return []; } }
+    function setStoredCustomCharms(list) { localStorage.setItem(CUSTOM_CHARMS_KEY, JSON.stringify(list)); }
+    function getStoredOwnedDecos() { try { return JSON.parse(localStorage.getItem(OWNED_DECOS_KEY) || "{}"); } catch { return {}; } }
+    function setStoredOwnedDecos(obj) { localStorage.setItem(OWNED_DECOS_KEY, JSON.stringify(obj)); }
+    let skillByName = {};
+    let selectedWeaponSkills = {}; // { name: level }
+    let selectedArmorSkills = {};  // { name: level } (armor + series/group)
+    let weaponInnateSkills = {};   // { name: level } from selected production weapon
+    let excludedDecos = [];        // [deco_name, ...]
+    let ownedDecos = {};           // { deco_name: count }
+    let lastResults = [];
+    const pickers = {}; // id -> { getValue, setValue, setItems }
+
+    function normText(s) {
+      return (s || "").normalize("NFKC").toLowerCase()
+        .replace(/Ⅰ/g, "1").replace(/Ⅱ/g, "2").replace(/Ⅲ/g, "3").replace(/Ⅳ/g, "4").replace(/Ⅴ/g, "5");
+    }
+
+    function createSearchPicker(container, { id, placeholder, items = [], onChange = null }) {
+      container.innerHTML = "";
+      container.classList.add("ac-wrap");
+      const input = document.createElement("input");
+      input.type = "text";
+      input.placeholder = placeholder;
+      input.autocomplete = "off";
+      const list = document.createElement("div");
+      list.className = "ac-list hidden";
+      container.append(input, list);
+
+      let currentItems = items;
+      let selectedValue = "";
+      let selectedLabel = "";
+
+      function renderList(query) {
+        const nq = normText(query);
+        const matched = currentItems.filter(it => !nq || it.searchKey.includes(nq)).slice(0, 40);
+        if (!matched.length) {
+          list.innerHTML = `<div class="dropdown-row" style="color:var(--muted);">該当なし</div>`;
+        } else {
+          list.innerHTML = matched.map((it, i) =>
+            `<div class="dropdown-row" data-idx="${i}">
+              <span><strong>${it.label}</strong>${it.sub ? ` <span style="color:var(--muted);font-size:11px;">${it.sub}</span>` : ""}</span>
+              ${it.right ? `<span style="color:var(--blue);font-family:monospace;font-size:12px;">${it.right}</span>` : ""}
+            </div>`
+          ).join("");
+          list.querySelectorAll(".dropdown-row[data-idx]").forEach(row => {
+            row.onmousedown = (e) => {
+              e.preventDefault();
+              const it = matched[Number(row.dataset.idx)];
+              setValue(it.value, it.label);
+              list.classList.add("hidden");
+              if (onChange) onChange(selectedValue);
+            };
+          });
+        }
+        list.classList.remove("hidden");
+      }
+
+      function setValue(val, labelOverride) {
+        selectedValue = val || "";
+        const found = currentItems.find(it => it.value === selectedValue);
+        selectedLabel = labelOverride !== undefined ? labelOverride : (found ? found.label : selectedValue);
+        input.value = selectedValue ? selectedLabel : "";
+        input.classList.toggle("has-value", Boolean(selectedValue));
+      }
+
+      input.onfocus = () => {
+        if (selectedValue) input.select();
+        renderList(selectedValue ? "" : input.value);
+      };
+      input.oninput = () => {
+        selectedValue = "";
+        input.classList.remove("has-value");
+        renderList(input.value);
+      };
+      input.onblur = () => {
+        setTimeout(() => {
+          list.classList.add("hidden");
+          if (!selectedValue) input.value = "";
+          else input.value = selectedLabel;
+        }, 120);
+      };
+
+      const api = {
+        getValue: () => selectedValue,
+        setValue,
+        setItems: (newItems) => {
+          currentItems = newItems;
+          if (selectedValue) setValue(selectedValue);
+        },
+      };
+      pickers[id] = api;
+      return api;
+    }
+
+    const STATE_KEY = "mhwilds_sim_state_v1";
+
+    function buildStateSnapshot() {
+      const quickExcludes = [];
+      document.querySelectorAll("#quick-excludes .chip.on").forEach(el => {
+        quickExcludes.push(el.dataset.kw);
+      });
+      return {
+        weaponPreset: pickers["weapon-preset"] ? pickers["weapon-preset"].getValue() : "",
+        weaponInnateSkills: Object.assign({}, weaponInnateSkills),
+        ws: [
+          document.getElementById("ws1").value,
+          document.getElementById("ws2").value,
+          document.getElementById("ws3").value,
+        ],
+        wSeries: [
+          pickers["w-series-1"] ? pickers["w-series-1"].getValue() : "",
+          pickers["w-series-2"] ? pickers["w-series-2"].getValue() : "",
+        ],
+        weaponSkills: Object.assign({}, selectedWeaponSkills),
+        armorSkills: Object.assign({}, selectedArmorSkills),
+        excludedDecos: [...excludedDecos],
+        useOwnedDecosOnly: document.getElementById("owned-decos-only").checked,
+        useTranscendSlots: document.getElementById("use-transcend-slots").checked,
+        quickExcludes,
+        excludeInput: document.getElementById("exclude-input").value,
+        fixedArmors: Object.fromEntries(PARTS.map(p => [p, pickers["fix-" + p] ? pickers["fix-" + p].getValue() : ""])),
+        fixedCharm: pickers["fix-charm"] ? pickers["fix-charm"].getValue() : "",
+        minRes: getMinRes(),
+        sortBy: document.getElementById("sort-by").value,
+        maxResults: document.getElementById("max-results").value,
+      };
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STATE_KEY, JSON.stringify(buildStateSnapshot()));
+      } catch {}
+    }
+
+    function applyStateSnapshot(st) {
+      if (!st || typeof st !== "object") return false;
+      if (pickers["weapon-preset"]) pickers["weapon-preset"].setValue(st.weaponPreset || "");
+      weaponInnateSkills = (st.weaponInnateSkills && typeof st.weaponInnateSkills === "object")
+        ? Object.assign({}, st.weaponInnateSkills) : {};
+      if (Array.isArray(st.ws) && st.ws.length === 3) {
+        document.getElementById("ws1").value = st.ws[0];
+        document.getElementById("ws2").value = st.ws[1];
+        document.getElementById("ws3").value = st.ws[2];
+      }
+      if (Array.isArray(st.wSeries)) {
+        if (pickers["w-series-1"]) pickers["w-series-1"].setValue(st.wSeries[0] || "");
+        if (pickers["w-series-2"]) pickers["w-series-2"].setValue(st.wSeries[1] || "");
+      }
+      selectedWeaponSkills = (st.weaponSkills && typeof st.weaponSkills === "object") ? Object.assign({}, st.weaponSkills) : {};
+      selectedArmorSkills = (st.armorSkills && typeof st.armorSkills === "object") ? Object.assign({}, st.armorSkills) : {};
+      excludedDecos = Array.isArray(st.excludedDecos) ? [...st.excludedDecos] : [];
+      if (typeof st.useOwnedDecosOnly === "boolean") {
+        document.getElementById("owned-decos-only").checked = st.useOwnedDecosOnly;
+      }
+      if (typeof st.useTranscendSlots === "boolean") {
+        document.getElementById("use-transcend-slots").checked = st.useTranscendSlots;
+      }
+      if (Array.isArray(st.quickExcludes)) {
+        const set = new Set(st.quickExcludes);
+        document.querySelectorAll("#quick-excludes .chip").forEach(el => {
+          el.classList.toggle("on", set.has(el.dataset.kw));
+        });
+      }
+      document.getElementById("exclude-input").value = typeof st.excludeInput === "string" ? st.excludeInput : "";
+      PARTS.forEach(p => {
+        if (pickers["fix-" + p]) pickers["fix-" + p].setValue((st.fixedArmors && st.fixedArmors[p]) || "");
+      });
+      if (pickers["fix-charm"]) pickers["fix-charm"].setValue(typeof st.fixedCharm === "string" ? st.fixedCharm : "");
+      ["fire", "water", "thunder", "ice", "dragon"].forEach(k => {
+        const el = document.getElementById("min-res-" + k);
+        if (el) el.value = (st.minRes && st.minRes[k] !== undefined && st.minRes[k] !== null) ? st.minRes[k] : "";
+      });
+      if (st.sortBy) document.getElementById("sort-by").value = st.sortBy;
+      if (st.maxResults) document.getElementById("max-results").value = st.maxResults;
+      renderWeaponInnateSkills();
+      renderExcludedWords();
+      renderExcludedDecos();
+      renderSelectedSkills();
+      return Boolean(Object.keys(selectedWeaponSkills).length || Object.keys(selectedArmorSkills).length);
+    }
+
+    function restoreState() {
+      try {
+        const raw = localStorage.getItem(STATE_KEY);
+        if (!raw) return false;
+        return applyStateSnapshot(JSON.parse(raw));
+      } catch {
+        return false;
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      setTimeout(() => el.classList.add("hidden"), 2000);
+    }
+
+    function switchTab(tab) {
+      ["sim", "decos", "charms", "mysets"].forEach(t => {
+        document.getElementById("view-" + t).classList.toggle("hidden", t !== tab);
+        document.getElementById("tab-" + t).classList.toggle("active", t === tab);
+      });
+      if (tab === "decos") renderDecosManager();
+      if (tab === "mysets") renderMysets();
+      if (tab === "charms") loadCustomCharms();
+    }
+
+    async function init() {
+      document.getElementById("status-text").textContent = "データとソルバーを読み込んでいます...";
+      const [res, highsInst] = await Promise.all([
+        fetch("./data.json"),
+        HIGHS ? Promise.resolve(HIGHS) : Module({ locateFile: (f) => "./vendor/" + f }),
+      ]);
+      HIGHS = highsInst;
+      META = await res.json();
+      META.charms = [...getStoredCustomCharms(), ...(META.charms || [])];
+      META.skills.forEach(s => { skillByName[s.name] = s; });
+      ownedDecos = getStoredOwnedDecos();
+      document.getElementById("status-text").textContent = "左でスキルを選んで「この条件で検索」を押してください。";
+      updateOwnedDecoCount();
+
+      // Populate production weapon preset picker
+      const weaponItems = (META.weapons || []).map(w => {
+        const sk = Object.entries(w.skills || {}).map(([k, v]) => `${k}${v}`).join(" ");
+        const sl = (w.slots || [0,0,0]).map(x => SLOT_ICON[x]).join("");
+        return {
+          value: `${w.weapon_type}:${w.name}`,
+          label: `[${w.weapon_type}] ${w.name}`,
+          sub: sk,
+          right: sl,
+          searchKey: normText(`${w.weapon_type} ${w.name} ${sk}`),
+          _raw: w,
+        };
+      });
+      createSearchPicker(document.getElementById("weapon-preset-wrap"), {
+        id: "weapon-preset",
+        placeholder: "生産武器を名前・武器種で検索 (例: 炎剣リオレウス)",
+        items: weaponItems,
+        onChange: (val) => {
+          const hit = weaponItems.find(it => it.value === val);
+          if (!hit) return;
+          const w = hit._raw;
+          setWeaponSlots(w.slots[0] || 0, w.slots[1] || 0, w.slots[2] || 0);
+          weaponInnateSkills = Object.assign({}, w.skills || {});
+          renderWeaponInnateSkills();
+          saveState();
+          showToast(`${w.name} のスロットと固有スキルを反映しました`);
+        },
+      });
+
+      // Populate weapon series/group searchable pickers
+      const sgItems = META.skills.filter(s => s.is_series_or_group).map(s => {
+        const act = s.thresholds.map(t => t.name).join("/");
+        return { value: s.name, label: s.name, sub: act, searchKey: normText(s.name + " " + act) };
+      });
+      createSearchPicker(document.getElementById("w-series-1-wrap"), { id: "w-series-1", placeholder: "シリーズ/グループ1検索", items: sgItems, onChange: saveState });
+      createSearchPicker(document.getElementById("w-series-2-wrap"), { id: "w-series-2", placeholder: "シリーズ/グループ2検索", items: sgItems, onChange: saveState });
+
+      // Populate custom charm searchable skill pickers
+      const charmSkillItems = META.skills.filter(s => !s.is_series_or_group).map(s => ({
+        value: s.name,
+        label: s.name,
+        sub: s.is_weapon_skill ? "[武器]" : "[防具]",
+        right: `最大${s.max_level}`,
+        searchKey: normText(s.name + " " + s.category),
+      }));
+      createSearchPicker(document.getElementById("cc-s1-wrap"), { id: "cc-s1", placeholder: "スキル1を検索", items: charmSkillItems });
+      createSearchPicker(document.getElementById("cc-s2-wrap"), { id: "cc-s2", placeholder: "スキル2を検索 (任意)", items: charmSkillItems });
+
+      // Quick weapon skills
+      const qwWrap = document.getElementById("quick-weapon-skills");
+      qwWrap.innerHTML = "";
+      QUICK_WEAPON_SKILLS.forEach(([name, defLv]) => {
+        if (!skillByName[name]) return;
+        const sp = document.createElement("span");
+        sp.className = "chip";
+        sp.textContent = name;
+        sp.onclick = () => addSkill(name, defLv);
+        qwWrap.appendChild(sp);
+      });
+
+      // All weapon skills (grouped by category)
+      const allWWrap = document.getElementById("all-weapon-skills");
+      allWWrap.innerHTML = "";
+      const weaponByCat = {};
+      META.skills.filter(s => s.is_weapon_skill).forEach(s => {
+        if (!weaponByCat[s.category]) weaponByCat[s.category] = [];
+        weaponByCat[s.category].push(s);
+      });
+      Object.entries(weaponByCat).forEach(([cat, list]) => {
+        const lbl = document.createElement("div");
+        lbl.className = "section-label";
+        lbl.style.marginTop = "6px";
+        lbl.textContent = cat;
+        const cw = document.createElement("div");
+        cw.className = "chip-wrap";
+        list.forEach(s => {
+          const sp = document.createElement("span");
+          sp.className = "chip";
+          sp.textContent = s.name;
+          sp.onclick = () => addSkill(s.name, s.max_level);
+          cw.appendChild(sp);
+        });
+        allWWrap.append(lbl, cw);
+      });
+
+      // Quick armor skills
+      const qaWrap = document.getElementById("quick-armor-skills");
+      qaWrap.innerHTML = "";
+      QUICK_ARMOR_SKILLS.forEach(([name, defLv]) => {
+        if (!skillByName[name]) return;
+        const sp = document.createElement("span");
+        sp.className = "chip";
+        sp.textContent = name;
+        sp.onclick = () => addSkill(name, defLv);
+        qaWrap.appendChild(sp);
+      });
+
+      // All armor skills (grouped by category)
+      const allWrap = document.getElementById("all-armor-skills");
+      allWrap.innerHTML = "";
+      const armorByCat = {};
+      META.skills.filter(s => !s.is_weapon_skill && !s.is_series_or_group).forEach(s => {
+        if (!armorByCat[s.category]) armorByCat[s.category] = [];
+        armorByCat[s.category].push(s);
+      });
+      Object.entries(armorByCat).forEach(([cat, list]) => {
+        const lbl = document.createElement("div");
+        lbl.className = "section-label";
+        lbl.style.marginTop = "6px";
+        lbl.textContent = cat;
+        const cw = document.createElement("div");
+        cw.className = "chip-wrap";
+        list.forEach(s => {
+          const sp = document.createElement("span");
+          sp.className = "chip";
+          sp.textContent = s.name;
+          sp.onclick = () => addSkill(s.name, s.max_level);
+          cw.appendChild(sp);
+        });
+        allWrap.append(lbl, cw);
+      });
+
+      // Quick series/group skills
+      const qsWrap = document.getElementById("quick-series-skills");
+      qsWrap.innerHTML = "";
+      QUICK_SERIES_SKILLS.forEach(([name, defLv]) => {
+        if (!skillByName[name]) return;
+        const info = skillByName[name];
+        const sp = document.createElement("span");
+        sp.className = "chip";
+        sp.textContent = info.thresholds.length ? `${name}(${info.thresholds[0].name})` : name;
+        sp.onclick = () => addSkill(name, defLv);
+        qsWrap.appendChild(sp);
+      });
+
+      // All series/group skills
+      const allSWrap = document.getElementById("all-series-skills");
+      allSWrap.innerHTML = "";
+      const sgByCat = {};
+      META.skills.filter(s => s.is_series_or_group).forEach(s => {
+        if (!sgByCat[s.category]) sgByCat[s.category] = [];
+        sgByCat[s.category].push(s);
+      });
+      Object.entries(sgByCat).forEach(([cat, list]) => {
+        const lbl = document.createElement("div");
+        lbl.className = "section-label";
+        lbl.style.marginTop = "6px";
+        lbl.textContent = cat;
+        const cw = document.createElement("div");
+        cw.className = "chip-wrap";
+        list.forEach(s => {
+          const sp = document.createElement("span");
+          sp.className = "chip";
+          const act = s.thresholds.length ? s.thresholds[0].name : "";
+          const defLv = s.thresholds.length ? s.thresholds[0].points : s.max_level;
+          sp.textContent = act ? `${s.name}(${act})` : s.name;
+          sp.onclick = () => addSkill(s.name, defLv);
+          cw.appendChild(sp);
+        });
+        allSWrap.append(lbl, cw);
+      });
+
+      // Fix controls
+      renderFixControls();
+      const restored = restoreState();
+      ["ws1", "ws2", "ws3", "sort-by", "max-results"].forEach(id => {
+        document.getElementById(id).onchange = saveState;
+      });
+      document.getElementById("exclude-input").oninput = () => { renderExcludedWords(); saveState(); };
+      updateMysetCount();
+      renderExcludedWords();
+      if (!restored) {
+        renderSelectedSkills();
+        renderExcludedDecos();
+      } else {
+        renderSelectedSkills();
+      renderExcludedDecos();
+        if (Object.keys(getAllSelectedSkills()).length > 0) {
+          runSearch();
+        }
+      }
+    }
+
+    function renderFixControls() {
+      const wrap = document.getElementById("fix-controls");
+      wrap.innerHTML = "";
+      PARTS.forEach(p => {
+        const lbl = document.createElement("span");
+        lbl.textContent = PART_LABELS[p];
+        lbl.style.color = "var(--muted)";
+        const box = document.createElement("div");
+        const items = META.armors[p].map(a => {
+          const sk = Object.entries(a.skills).map(([k, v]) => `${k}${v}`).join(" ");
+          const sl = a.slots.map(x => SLOT_ICON[x]).join("");
+          return {
+            value: a.name,
+            label: a.name,
+            sub: sk,
+            right: sl,
+            searchKey: normText(`${a.name} ${sk}`),
+          };
+        });
+        createSearchPicker(box, { id: "fix-" + p, placeholder: `${PART_LABELS[p]}防具を名前・スキルで検索`, items, onChange: saveState });
+        const clr = document.createElement("button");
+        clr.className = "btn-sm";
+        clr.textContent = "×";
+        clr.onclick = () => { pickers["fix-" + p].setValue(""); saveState(); };
+        wrap.append(lbl, box, clr);
+      });
+      // Charm
+      const clbl = document.createElement("span");
+      clbl.textContent = "護石";
+      clbl.style.color = "var(--muted)";
+      const cbox = document.createElement("div");
+      const cItems = [
+        { value: "__NONE__", label: "(護石なし)", sub: "護石を使わない", searchKey: normText("護石なし なし none") },
+        ...META.charms.map(c => {
+          const sk = Object.entries(c.skills).map(([k, v]) => `${k}${v}`).join(" ");
+          return {
+            value: c.name,
+            label: `${c.is_custom ? "★" : ""}${c.name}`,
+            sub: sk,
+            searchKey: normText(`${c.name} ${sk}`),
+          };
+        }),
+      ];
+      createSearchPicker(cbox, { id: "fix-charm", placeholder: "護石を名前・スキルで検索 (空欄=自動)", items: cItems, onChange: saveState });
+      const cclr = document.createElement("button");
+      cclr.className = "btn-sm";
+      cclr.textContent = "×";
+      cclr.onclick = () => { pickers["fix-charm"].setValue(""); saveState(); };
+      wrap.append(clbl, cbox, cclr);
+    }
+
+    function switchWeaponSkillTab(mode) {
+      const isAll = mode === "all";
+      document.getElementById("quick-weapon-skills").classList.toggle("hidden", isAll);
+      document.getElementById("all-weapon-skills").classList.toggle("hidden", !isAll);
+      const qBtn = document.getElementById("weapon-tab-quick");
+      const aBtn = document.getElementById("weapon-tab-all");
+      qBtn.style.borderColor = isAll ? "" : "var(--blue)";
+      qBtn.style.color = isAll ? "" : "#8cc4ff";
+      aBtn.style.borderColor = isAll ? "var(--blue)" : "";
+      aBtn.style.color = isAll ? "#8cc4ff" : "";
+    }
+
+    function switchSeriesSkillTab(mode) {
+      const isAll = mode === "all";
+      document.getElementById("quick-series-skills").classList.toggle("hidden", isAll);
+      document.getElementById("all-series-skills").classList.toggle("hidden", !isAll);
+      const qBtn = document.getElementById("series-tab-quick");
+      const aBtn = document.getElementById("series-tab-all");
+      qBtn.style.borderColor = isAll ? "" : "var(--purple)";
+      qBtn.style.color = isAll ? "" : "var(--purple)";
+      aBtn.style.borderColor = isAll ? "var(--purple)" : "";
+      aBtn.style.color = isAll ? "var(--purple)" : "";
+    }
+
+    function renderWeaponInnateSkills() {
+      const box = document.getElementById("weapon-innate-box");
+      const wrap = document.getElementById("weapon-innate-list");
+      const entries = Object.entries(weaponInnateSkills);
+      if (!entries.length) {
+        box.classList.add("hidden");
+        wrap.innerHTML = "";
+        return;
+      }
+      box.classList.remove("hidden");
+      wrap.innerHTML = entries.map(([k, v]) =>
+        `<span class="chip" style="border-color:rgba(76,195,138,0.5);color:var(--green);" onclick="removeWeaponInnateSkill('${k.replace(/'/g, "\\'")}')">${k} Lv${v} ×</span>`
+      ).join("");
+    }
+
+    function removeWeaponInnateSkill(name) {
+      delete weaponInnateSkills[name];
+      renderWeaponInnateSkills();
+      saveState();
+    }
+
+    function clearWeaponPreset() {
+      if (pickers["weapon-preset"]) pickers["weapon-preset"].setValue("");
+      weaponInnateSkills = {};
+      renderWeaponInnateSkills();
+      saveState();
+    }
+
+    function switchArmorSkillTab(mode) {
+      const isAll = mode === "all";
+      document.getElementById("quick-armor-skills").classList.toggle("hidden", isAll);
+      document.getElementById("all-armor-skills").classList.toggle("hidden", !isAll);
+      const qBtn = document.getElementById("armor-tab-quick");
+      const aBtn = document.getElementById("armor-tab-all");
+      qBtn.style.borderColor = isAll ? "" : "var(--accent)";
+      qBtn.style.color = isAll ? "" : "var(--accent)";
+      aBtn.style.borderColor = isAll ? "var(--accent)" : "";
+      aBtn.style.color = isAll ? "var(--accent)" : "";
+    }
+
+    function setWeaponSlots(a, b, c) {
+      document.getElementById("ws1").value = a;
+      document.getElementById("ws2").value = b;
+      document.getElementById("ws3").value = c;
+      saveState();
+    }
+
+    function addSkill(name, level) {
+      const info = skillByName[name];
+      if (!info) return;
+      const target = info.is_weapon_skill ? selectedWeaponSkills : selectedArmorSkills;
+      if (target[name]) {
+        target[name] = Math.min(info.max_level, target[name] + 1);
+      } else {
+        target[name] = Math.min(info.max_level, level || info.max_level);
+      }
+      renderSelectedSkills();
+      renderExcludedDecos();
+    }
+
+    function clearWeaponSkills() {
+      selectedWeaponSkills = {};
+      renderSelectedSkills();
+      renderExcludedDecos();
+    }
+
+    function clearArmorSkills() {
+      selectedArmorSkills = {};
+      renderSelectedSkills();
+      renderExcludedDecos();
+    }
+
+    function clearSkills() {
+      selectedWeaponSkills = {};
+      selectedArmorSkills = {};
+      renderSelectedSkills();
+      renderExcludedDecos();
+    }
+
+    function clearFixes() {
+      PARTS.forEach(p => { if (pickers["fix-" + p]) pickers["fix-" + p].setValue(""); });
+      if (pickers["fix-charm"]) pickers["fix-charm"].setValue("");
+      saveState();
+    }
+
+    function renderFilteredDropdown(inputId, boxId, isWeapon) {
+      const q = normText(document.getElementById(inputId).value.trim());
+      const box = document.getElementById(boxId);
+      if (!q) { box.classList.add("hidden"); return; }
+      const matches = META.skills.filter(s =>
+        (Boolean(s.is_weapon_skill) === isWeapon) &&
+        (normText(s.name).includes(q) ||
+         normText(s.category).includes(q) ||
+         s.thresholds.some(t => normText(t.name).includes(q)))
+      ).slice(0, 25);
+      if (!matches.length) {
+        box.innerHTML = `<div class="dropdown-row" style="color:var(--muted);">該当なし</div>`;
+        box.classList.remove("hidden");
+        return;
+      }
+      box.innerHTML = matches.map(s => {
+        const sub = s.thresholds.length
+          ? s.thresholds.map(t => `${t.points}:${t.name}`).join(" / ")
+          : s.category;
+        const defLv = s.thresholds.length ? s.thresholds[0].points : s.max_level;
+        return `<div class="dropdown-row" onclick="selectFromDropdown('${inputId}', '${boxId}', '${s.name}', ${defLv})">
+          <span><strong>${s.name}</strong> <span style="color:var(--muted);font-size:11px;">${sub}</span></span>
+          <span style="color:var(--accent);">最大Lv${s.max_level}</span>
+        </div>`;
+      }).join("");
+      box.classList.remove("hidden");
+    }
+
+    function renderWeaponSkillDropdown() {
+      renderFilteredDropdown("weapon-skill-search", "weapon-skill-dropdown", true);
+    }
+
+    function renderArmorSkillDropdown() {
+      renderFilteredDropdown("armor-skill-search", "armor-skill-dropdown", false);
+    }
+
+    function selectFromDropdown(inputId, boxId, name, defLv) {
+      addSkill(name, defLv);
+      document.getElementById(inputId).value = "";
+      document.getElementById(boxId).classList.add("hidden");
+    }
+
+    function renderSkillGroup(wrapId, map, emptyText) {
+      const wrap = document.getElementById(wrapId);
+      const entries = Object.entries(map);
+      if (!entries.length) {
+        wrap.innerHTML = `<div style="color:var(--muted);font-size:12px;">${emptyText}</div>`;
+        return;
+      }
+      wrap.innerHTML = entries.map(([name, lv]) => {
+        const info = skillByName[name];
+        const sub = info && info.thresholds.length
+          ? info.thresholds.map(t => `${t.points}:${t.name}`).join(" / ")
+          : (info ? info.category : "");
+        const cls = info && info.is_weapon_skill ? "weapon-item" : (info && info.is_series_or_group ? "series-item" : "armor-item");
+        return `<div class="skill-item ${cls}">
+          <div>
+            <div class="name">${name}</div>
+            <div class="sub">${sub}</div>
+          </div>
+          <div class="lv-ctrl">
+            <button class="btn-sm" onclick="changeSkillLv('${name}', -1)">-</button>
+            <span class="lv-badge">Lv${lv}</span>
+            <button class="btn-sm" onclick="changeSkillLv('${name}', 1)">+</button>
+            <button class="btn-sm btn-danger" onclick="removeSkill('${name}')">×</button>
+          </div>
+        </div>`;
+      }).join("");
+    }
+
+    function renderSelectedSkills() {
+      renderSkillGroup("selected-weapon-skills", selectedWeaponSkills, "武器スキル未選択（防具だけで組む場合は空でOK）");
+      renderSkillGroup("selected-armor-skills", selectedArmorSkills, "防具・シリーズスキル未選択");
+      saveState();
+    }
+
+    function changeSkillLv(name, delta) {
+      const info = skillByName[name];
+      const target = (info && info.is_weapon_skill) ? selectedWeaponSkills : selectedArmorSkills;
+      const next = (target[name] || 1) + delta;
+      if (next <= 0) delete target[name];
+      else target[name] = Math.min(info ? info.max_level : 7, next);
+      renderSelectedSkills();
+      renderExcludedDecos();
+    }
+
+    function removeSkill(name) {
+      delete selectedWeaponSkills[name];
+      delete selectedArmorSkills[name];
+      renderSelectedSkills();
+      renderExcludedDecos();
+    }
+
+    function getAllSelectedSkills() {
+      return Object.assign({}, selectedArmorSkills, selectedWeaponSkills);
+    }
+
+    function toggleQuickExclude(el) {
+      el.classList.toggle("on");
+      saveState();
+    }
+
+    function getMinRes() {
+      const out = {};
+      ["fire", "water", "thunder", "ice", "dragon"].forEach(k => {
+        const raw = (document.getElementById("min-res-" + k) || {}).value;
+        if (raw !== undefined && String(raw).trim() !== "") {
+          const n = Number(raw);
+          if (!Number.isNaN(n)) out[k] = n;
+        }
+      });
+      return out;
+    }
+
+    function getExcludeKeywords() {
+      const kws = [];
+      document.querySelectorAll("#quick-excludes .chip.on").forEach(el => {
+        el.dataset.kw.split(",").forEach(k => kws.push(k.trim()));
+      });
+      const raw = document.getElementById("exclude-input").value.trim();
+      if (raw) raw.split(/[\s,、]+/).forEach(k => { if (k) kws.push(k); });
+      return kws;
+    }
+
+    function applyPreset(kind) {
+      clearSkills();
+      clearFixes();
+      setWeaponSlots(3, 3, 3);
+      if (kind === "gs_default") {
+        selectedWeaponSkills = { "集中": 3, "超会心": 3 };
+        selectedArmorSkills = { "弱点特効": 5, "挑戦者": 5, "渾身": 3, "逆襲": 3, "ヌシの魂": 3 };
+      } else if (kind === "gs_tensou") {
+        pickers["w-series-1"].setValue("煌雷竜の力");
+        selectedWeaponSkills = { "集中": 3, "超会心": 3, "達人芸": 1 };
+        selectedArmorSkills = {
+          "弱点特効": 5, "挑戦者": 5, "渾身": 3, "逆襲": 3,
+          "早食い": 3, "緩衝": 1, "ヌシの魂": 3, "海竜の渦雷": 2
+        };
+        document.querySelector('#quick-excludes .chip[data-kw="ベイル,オメガ"]').classList.add("on");
+      }
+      renderSelectedSkills();
+      renderExcludedDecos();
+      runSearch();
+    }
+
+    function buildCurrentPayload() {
+      const weapon_slots = [
+        Number(document.getElementById("ws1").value),
+        Number(document.getElementById("ws2").value),
+        Number(document.getElementById("ws3").value),
+      ];
+      const weapon_skills = Object.assign({}, weaponInnateSkills);
+      ["w-series-1", "w-series-2"].forEach(id => {
+        const v = pickers[id] ? pickers[id].getValue() : "";
+        if (v) weapon_skills[v] = (weapon_skills[v] || 0) + 1;
+      });
+      const fixed_armors = {};
+      PARTS.forEach(p => {
+        const v = pickers["fix-" + p] ? pickers["fix-" + p].getValue() : "";
+        if (v) fixed_armors[p] = v;
+      });
+      const charmVal = pickers["fix-charm"] ? pickers["fix-charm"].getValue() : "";
+      return {
+        skills: getAllSelectedSkills(),
+        weapon_slots,
+        weapon_skills,
+        fixed_armors,
+        fixed_charm: (charmVal && charmVal !== "__NONE__") ? charmVal : null,
+        no_charm: charmVal === "__NONE__",
+        exclude_keywords: getExcludeKeywords(),
+        excluded_decos: excludedDecos,
+        use_owned_decos_only: document.getElementById("owned-decos-only").checked,
+        use_transcend_slots: document.getElementById("use-transcend-slots").checked,
+        min_res: getMinRes(),
+        sort_by: document.getElementById("sort-by").value,
+        max_results: Number(document.getElementById("max-results").value),
+      };
+    }
+
+    async function runSearch() {
+      saveState();
+      const btn = document.getElementById("search-btn");
+      btn.disabled = true;
+      btn.textContent = "検索中...";
+      document.getElementById("warnings-area").innerHTML = "";
+      const payload = buildCurrentPayload();
+
+      await new Promise(r => setTimeout(r, 15));
+      try {
+        const data = MHWildsSolver.solveBuild(HIGHS, META, payload, getStoredCustomCharms(), ownedDecos);
+        lastResults = data.results || [];
+        document.getElementById("status-text").textContent =
+          `検索結果: ${data.count}件 (${data.elapsed_ms} ms)`;
+        if (data.warnings && data.warnings.length) {
+          document.getElementById("warnings-area").innerHTML =
+            data.warnings.map(w => `<div class="warn-box">${w}</div>`).join("");
+        }
+        renderResults(lastResults);
+        const statusEl = document.getElementById("status-text");
+        if (statusEl.getBoundingClientRect().top < 0) {
+          statusEl.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      } catch (e) {
+        document.getElementById("warnings-area").innerHTML =
+          `<div class="warn-box">検索エラー: ${e}</div>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "この条件で検索";
+      }
+    }
+
+    let lastMoreItems = [];
+
+    async function runMoreSkills() {
+      saveState();
+      const btn = document.getElementById("more-btn");
+      const area = document.getElementById("more-skills-area");
+      btn.disabled = true;
+      btn.textContent = "調査中...";
+      area.classList.remove("hidden");
+      area.innerHTML = `<div class="card" style="color:var(--muted);">追加できるスキルを自動検索しています...</div>`;
+      area.scrollIntoView({ behavior: "smooth", block: "start" });
+      await new Promise(r => setTimeout(r, 20));
+      try {
+        const data = MHWildsSolver.findMoreSkills(HIGHS, META, buildCurrentPayload(), getStoredCustomCharms(), ownedDecos);
+        lastMoreItems = data.items || [];
+        renderMoreSkills(data.elapsed_ms, data.warnings || []);
+        showToast(`追加可能スキル: ${lastMoreItems.length}件`);
+      } catch (e) {
+        area.innerHTML = `<div class="warn-box">追加スキル検索エラー: ${e}</div>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "追加スキル検索";
+      }
+    }
+
+    function renderMoreSkills(elapsedMs, warnings) {
+      const area = document.getElementById("more-skills-area");
+      const q = normText((document.getElementById("more-filter-input") || {}).value || "");
+      const filtered = lastMoreItems.filter(x =>
+        !q || normText(x.skill + " " + (x.activated_name || "") + " " + x.category).includes(q)
+      );
+      const series = filtered.filter(x => x.is_series_or_group);
+      const weapons = filtered.filter(x => x.is_weapon_skill);
+      const armors = filtered.filter(x => !x.is_weapon_skill && !x.is_series_or_group);
+
+      const chipHtml = (x, style) => {
+        const label = x.is_series_or_group
+          ? `${x.skill} Lv${x.next_level} (${x.activated_name})`
+          : (x.current_level > 0 ? `${x.skill} Lv${x.current_level}→${x.next_level}` : `${x.skill} +1`);
+        return `<span class="chip" style="${style}" onclick="applyMoreSkill('${x.skill}', ${x.next_level})">${label}</span>`;
+      };
+
+      const warnHtml = (warnings || []).map(w => `<div class="warn-box">${w}</div>`).join("");
+      const prevFilter = (document.getElementById("more-filter-input") || {}).value || "";
+
+      area.innerHTML = `<div class="card" style="border-color:rgba(76,195,138,0.5);">
+        <div class="card-title" style="color:var(--green);">
+          <span>追加可能スキル: ${lastMoreItems.length}件 (${elapsedMs} ms) — クリックで追加＆再検索</span>
+          <button class="btn-sm" onclick="document.getElementById('more-skills-area').classList.add('hidden')">閉じる</button>
+        </div>
+        ${warnHtml}
+        <input type="text" id="more-filter-input" value="${prevFilter.replace(/"/g, '&quot;')}" placeholder="追加可能スキルを絞り込み (例: 耳栓 / 火力 / 根性)" style="width:100%;margin-bottom:8px;" oninput="renderMoreSkills(${elapsedMs}, [])" />
+        ${series.length ? `<div class="section-label" style="color:var(--purple);">追加できるシリーズ / グループ (${series.length})</div><div class="chip-wrap">${series.map(x => chipHtml(x, "border-color:rgba(179,136,255,0.5);color:var(--purple);")).join("")}</div>` : ""}
+        ${weapons.length ? `<div class="section-label" style="color:var(--blue);">追加できる武器スキル (${weapons.length})</div><div class="chip-wrap">${weapons.map(x => chipHtml(x, "border-color:rgba(88,166,255,0.45);color:#8cc4ff;")).join("")}</div>` : ""}
+        ${armors.length ? `<div class="section-label">追加できる防具スキル (${armors.length})</div><div class="chip-wrap">${armors.map(x => chipHtml(x, x.current_level > 0 ? "border-color:var(--accent);color:var(--accent);" : "")).join("")}</div>` : ""}
+        ${(!series.length && !weapons.length && !armors.length) ? `<div style="color:var(--muted);font-size:12.5px;">該当する追加可能スキルはありません。</div>` : ""}
+      </div>`;
+      const inp = document.getElementById("more-filter-input");
+      if (inp && prevFilter) {
+        inp.focus();
+        inp.setSelectionRange(prevFilter.length, prevFilter.length);
+      }
+    }
+
+    function applyMoreSkill(name, nextLv) {
+      const info = skillByName[name];
+      if (!info) return;
+      if (info.is_weapon_skill) selectedWeaponSkills[name] = nextLv;
+      else selectedArmorSkills[name] = nextLv;
+      lastMoreItems = [];
+      document.getElementById("more-skills-area").classList.add("hidden");
+      renderSelectedSkills();
+      renderExcludedDecos();
+      showToast(`${name} Lv${nextLv} を追加しました`);
+      runSearch();
+    }
+
+    function fmtFree(f) {
+      const a = [];
+      if (f.lv3) a.push(`③×${f.lv3}`);
+      if (f.lv2) a.push(`②×${f.lv2}`);
+      if (f.lv1) a.push(`①×${f.lv1}`);
+      return a.length ? a.join(" ") : "なし";
+    }
+
+    function renderResults(results) {
+      const area = document.getElementById("results-area");
+      if (!results.length) {
+        area.innerHTML = `<div class="card" style="color:var(--muted);">条件を満たす装備が見つかりませんでした。スキルを1段階下げるか、除外・固定条件を見直してください。</div>`;
+        return;
+      }
+      area.innerHTML = results.map((r, i) => buildCardHtml(r, i, false)).join("");
+    }
+
+    function buildCardHtml(r, idx, isMyset) {
+      const formatPieceSkills = (skillsObj) => {
+        if (!skillsObj) return "";
+        const entries = Object.entries(skillsObj);
+        const normal = entries.filter(([k]) => !skillByName[k] || !skillByName[k].is_series_or_group);
+        const sg = entries.filter(([k]) => skillByName[k] && skillByName[k].is_series_or_group);
+        const parts = normal.map(([k, v]) => `<span style="color:var(--muted);">${k}${v}</span>`);
+        sg.forEach(([k, v]) => parts.push(`<span style="color:rgba(179,136,255,0.85);">${k}</span>`));
+        return parts.join(`<span style="color:#48546a;"> / </span>`);
+      };
+
+      const armorRows = PARTS.map(p => {
+        const a = r.armors[p];
+        const slots = a.slots.map(x => SLOT_ICON[x]).join("");
+        const skHtml = formatPieceSkills(a.skills);
+        const unlocks = getEquipUnlocks("armors", a.name);
+        const tagHtml = unlocks.length
+          ? `<span class="unlock-tag" title="${unlocks[0].unlock.replace(/"/g, '&quot;')}">${unlocks[0].tag}</span>`
+          : "";
+        const actions = isMyset ? "" : `
+          <button class="btn-sm" onclick="quickFix('${p}','${a.name}')">固定</button>
+          <button class="btn-sm btn-danger" onclick="quickExclude('${a.name}')">除外</button>`;
+        return `<tr>
+          <td class="part-col">${PART_LABELS[p]}</td>
+          <td style="white-space:nowrap;"><span class="clickable-equip" title="クリックで必要素材・解放条件を表示" onclick="showEquipMaterials('armors', '${a.name}')">${a.name}</span>${tagHtml}</td>
+          <td style="font-size:12px;">${skHtml}</td>
+          <td class="slot-col">${slots}</td>
+          <td class="act-col">${actions}</td>
+        </tr>`;
+      }).join("");
+
+      const charmUnlocks = r.charm ? getEquipUnlocks("charms", r.charm.name) : [];
+      const charmTagHtml = charmUnlocks.length
+        ? `<span class="unlock-tag" title="${charmUnlocks[0].unlock.replace(/"/g, '&quot;')}">${charmUnlocks[0].tag}</span>`
+        : "";
+      const charmName = r.charm
+        ? `<span class="clickable-equip" title="クリックで必要素材・解放条件を表示" onclick="showEquipMaterials('charms', '${r.charm.name}')">${r.charm.name}</span>${charmTagHtml}`
+        : "(なし)";
+      const charmSkillsHtml = r.charm ? formatPieceSkills(r.charm.skills) : "";
+      const charmAct = (!isMyset && r.charm)
+        ? `<button class="btn-sm" onclick="quickFixCharm('${r.charm.name}')">固定</button>
+           <button class="btn-sm btn-danger" onclick="quickExclude('${r.charm.name}')">除外</button>`
+        : "";
+
+      const decoBadgeHtml = (d) => isMyset
+        ? `<span class="badge deco">${d.name}×${d.count}</span>`
+        : `<span class="badge deco">${d.name}×${d.count} <button class="btn-sm btn-danger" style="padding:0 4px;margin-left:3px;font-size:11px;line-height:1.2;" title="未所持として除外" onclick="excludeDeco('${d.name}')">×</button></span>`;
+      const adecoBadges = r.armor_decos.map(decoBadgeHtml).join("");
+      const wdecoBadges = r.weapon_decos.map(decoBadgeHtml).join("");
+      const seriesBadges = r.activated_series.map(s => `<span class="badge series">${s.activated} (${s.skill})</span>`).join("");
+
+      const weaponSkillsList = Object.entries(r.total_skills)
+        .filter(([k]) => skillByName[k] && skillByName[k].is_weapon_skill)
+        .sort((a, b) => ((selectedWeaponSkills[b[0]] ? 1 : 0) - (selectedWeaponSkills[a[0]] ? 1 : 0)) || (b[1] - a[1]));
+
+      const armorSkillsList = Object.entries(r.total_skills)
+        .filter(([k]) => skillByName[k] && !skillByName[k].is_weapon_skill && !skillByName[k].is_series_or_group)
+        .sort((a, b) => ((selectedArmorSkills[b[0]] ? 1 : 0) - (selectedArmorSkills[a[0]] ? 1 : 0)) || (b[1] - a[1]));
+
+      const weaponSkillBadges = weaponSkillsList.map(([k, v]) =>
+        `<span class="badge ${selectedWeaponSkills[k] ? "req-weapon" : ""}">${k} Lv${v}</span>`
+      ).join("");
+
+      const armorSkillBadges = armorSkillsList.map(([k, v]) =>
+        `<span class="badge ${selectedArmorSkills[k] ? "req" : ""}">${k} Lv${v}</span>`
+      ).join("");
+
+      const resFmt = (label, v) => `${label} <span class="${v > 0 ? "res-pos" : v < 0 ? "res-neg" : ""}">${v >= 0 ? "+" + v : v}</span>`;
+
+      const topActions = isMyset
+        ? `<button class="btn-sm" style="border-color:var(--accent);color:var(--accent);" onclick="loadMysetToSim(${idx})">条件に読込</button>
+           <button class="btn-sm" onclick="showSetMaterials(${idx}, true)">合計素材</button>
+           <button class="btn-sm" onclick="copyBuild(${idx}, true)">コピー</button>
+           <button class="btn-sm btn-danger" onclick="deleteMyset(${idx})">削除</button>`
+        : `<button class="btn-sm" onclick="showSetMaterials(${idx}, false)">合計素材</button>
+           <button class="btn-sm" onclick="copyBuild(${idx}, false)">コピー</button>
+           <button class="btn-sm" onclick="saveMyset(${idx})">マイセット保存</button>`;
+
+      return `<div class="result-card">
+        <div class="result-head">
+          <div class="row">
+            <span class="result-rank">${isMyset ? (r._label || `マイセット #${idx + 1}`) : `候補 #${idx + 1}`}</span>
+            <span class="free-slot-pill">余り防具スロ: ${fmtFree(r.free_armor_slots)}</span>
+            ${(r.free_weapon_slots.lv3 + r.free_weapon_slots.lv2 + r.free_weapon_slots.lv1) > 0
+              ? `<span class="badge">余り武器スロ: ${fmtFree(r.free_weapon_slots)}</span>` : ""}
+          </div>
+          <div class="row">${topActions}</div>
+        </div>
+        <table class="armor-table">
+          ${armorRows}
+          <tr>
+            <td class="part-col">護石</td>
+            <td style="white-space:nowrap;">${charmName}</td>
+            <td style="font-size:12px;">${charmSkillsHtml}</td>
+            <td class="slot-col"></td>
+            <td class="act-col">${charmAct}</td>
+          </tr>
+        </table>
+        ${seriesBadges ? `<div class="section-label" style="color:var(--purple);">発動シリーズ / グループ</div><div>${seriesBadges}</div>` : ""}
+        ${wdecoBadges ? `<div class="section-label" style="color:var(--blue);">必要武器装飾品</div><div>${wdecoBadges}</div>` : ""}
+        ${adecoBadges ? `<div class="section-label">必要防具装飾品</div><div>${adecoBadges}</div>` : ""}
+        ${weaponSkillBadges ? `<div class="section-label" style="color:var(--blue);">発動武器スキル</div><div>${weaponSkillBadges}</div>` : ""}
+        ${armorSkillBadges ? `<div class="section-label">発動防具スキル</div><div>${armorSkillBadges}</div>` : ""}
+        <div class="res-row">
+          <span>防御: <strong>${r.defense.base}</strong> → <strong>${r.defense.max}</strong> (限界突破 ${r.defense.transcend})</span>
+          <span>${resFmt("火", r.res.fire)}</span>
+          <span>${resFmt("水", r.res.water)}</span>
+          <span>${resFmt("雷", r.res.thunder)}</span>
+          <span>${resFmt("氷", r.res.ice)}</span>
+          <span>${resFmt("龍", r.res.dragon)}</span>
+        </div>
+      </div>`;
+    }
+
+    function quickFix(part, name) {
+      pickers["fix-" + part].setValue(name);
+      saveState();
+      runSearch();
+    }
+    function quickFixCharm(name) {
+      pickers["fix-charm"].setValue(name);
+      saveState();
+      runSearch();
+    }
+    function quickExclude(name) {
+      const inp = document.getElementById("exclude-input");
+      const words = inp.value.trim() ? inp.value.trim().split(/[\s,、]+/).filter(Boolean) : [];
+      if (!words.includes(name)) words.push(name);
+      inp.value = words.join(" ");
+      renderExcludedWords();
+      saveState();
+      showToast(`${name} を除外しました`);
+      runSearch();
+    }
+
+    function renderExcludedWords() {
+      const box = document.getElementById("excluded-words-box");
+      const wrap = document.getElementById("excluded-words-list");
+      const raw = (document.getElementById("exclude-input") || {}).value || "";
+      const words = raw.trim() ? raw.trim().split(/[\s,、]+/).filter(Boolean) : [];
+      if (!words.length) {
+        box.classList.add("hidden");
+        wrap.innerHTML = "";
+        return;
+      }
+      box.classList.remove("hidden");
+      wrap.innerHTML = words.map(w =>
+        `<span class="chip" style="border-color:rgba(239,100,97,0.5);color:#ffb4b2;" onclick="removeExcludeWord('${w.replace(/'/g, "\\'")}')">${w} ×</span>`
+      ).join("");
+    }
+
+    function removeExcludeWord(word) {
+      const inp = document.getElementById("exclude-input");
+      const words = inp.value.trim().split(/[\s,、]+/).filter(w => w && w !== word);
+      inp.value = words.join(" ");
+      renderExcludedWords();
+      saveState();
+      showToast(`${word} の除外を解除しました`);
+      runSearch();
+    }
+
+    function clearExcludeWords() {
+      document.getElementById("exclude-input").value = "";
+      renderExcludedWords();
+      saveState();
+      showToast("除外ワードをすべて解除しました");
+      runSearch();
+    }
+
+    function renderExcludedDecos() {
+      const box = document.getElementById("excluded-decos-box");
+      const wrap = document.getElementById("excluded-decos-list");
+      if (!excludedDecos.length) {
+        box.classList.add("hidden");
+        wrap.innerHTML = "";
+        return;
+      }
+      box.classList.remove("hidden");
+      wrap.innerHTML = excludedDecos.map(name =>
+        `<span class="chip" style="border-color:rgba(239,100,97,0.5);color:#ffb4b2;" onclick="restoreDeco('${name}')">${name} ×</span>`
+      ).join("");
+    }
+
+    function excludeDeco(name) {
+      if (!excludedDecos.includes(name)) {
+        excludedDecos.push(name);
+      }
+      renderExcludedDecos();
+      saveState();
+      showToast(`${name} を未所持に設定しました`);
+      runSearch();
+    }
+
+    function updateOwnedDecoCount() {
+      const cnt = Object.values(ownedDecos).filter(v => v > 0).length;
+      document.getElementById("owned-deco-count").textContent = cnt;
+    }
+
+    function renderDecosManager() {
+      const q = normText((document.getElementById("deco-filter") || {}).value || "");
+      const tf = (document.getElementById("deco-type-filter") || {}).value || "all";
+      const wrap = document.getElementById("decos-manager-list");
+      const list = (META.decos || []).filter(d => {
+        if (tf === "weapon" && d.slot_type !== 1) return false;
+        if (tf === "armor" && d.slot_type !== 0) return false;
+        if (tf === "combo" && !d.is_combo) return false;
+        if (tf === "owned" && !(ownedDecos[d.name] > 0)) return false;
+        if (!q) return true;
+        const sk = Object.keys(d.skills).join(" ");
+        return normText(d.name + " " + sk).includes(q);
+      }).slice(0, 120);
+      if (!list.length) {
+        wrap.innerHTML = `<div style="color:var(--muted);font-size:12.5px;">該当する装飾品がありません。</div>`;
+        return;
+      }
+      wrap.innerHTML = list.map(d => {
+        const cnt = ownedDecos[d.name] || 0;
+        const sk = Object.entries(d.skills).map(([k, v]) => `${k}Lv${v}`).join(" / ");
+        const cls = d.slot_type === 1 ? "weapon-item" : "armor-item";
+        return `<div class="skill-item ${cls}">
+          <div>
+            <div class="name">${d.name} <span style="color:var(--blue);font-size:12px;">${SLOT_ICON[d.size]}</span></div>
+            <div class="sub">${d.slot_type === 1 ? "[武器珠]" : "[防具珠]"} ${sk}</div>
+          </div>
+          <div class="lv-ctrl">
+            <button class="btn-sm" onclick="changeOwnedDeco('${d.name}', -1)">-</button>
+            <span class="lv-badge">${cnt}個</span>
+            <button class="btn-sm" onclick="changeOwnedDeco('${d.name}', 1)">+</button>
+          </div>
+        </div>`;
+      }).join("");
+    }
+
+    function changeOwnedDeco(name, delta) {
+      const next = Math.max(0, Math.min(10, (ownedDecos[name] || 0) + delta));
+      if (next === 0) delete ownedDecos[name];
+      else ownedDecos[name] = next;
+      updateOwnedDecoCount();
+      renderDecosManager();
+    }
+
+    function bulkSetDecos(mode, count) {
+      if (mode === "clear") {
+        ownedDecos = {};
+      } else {
+        (META.decos || []).forEach(d => {
+          if (mode === "single" && !d.is_combo) ownedDecos[d.name] = count;
+          if (mode === "armor" && d.slot_type === 0) ownedDecos[d.name] = count;
+        });
+      }
+      updateOwnedDecoCount();
+      renderDecosManager();
+      saveOwnedDecos();
+    }
+
+    async function saveOwnedDecos() {
+      setStoredOwnedDecos(ownedDecos);
+      updateOwnedDecoCount();
+      showToast("所持装飾品をブラウザに保存しました");
+    }
+
+    function restoreDeco(name) {
+      excludedDecos = excludedDecos.filter(x => x !== name);
+      renderExcludedDecos();
+      saveState();
+      showToast(`${name} の未所持を解除しました`);
+      runSearch();
+    }
+
+    function formatBuildText(r) {
+      const lines = PARTS.map(p => `${PART_LABELS[p]}: ${r.armors[p].name} [${r.armors[p].slots.map(x => SLOT_ICON[x]).join("")}]`);
+      lines.push(`護石: ${r.charm ? r.charm.name : "(なし)"}`);
+      if (r.armor_decos.length) lines.push(`防具珠: ${r.armor_decos.map(d => `${d.name}×${d.count}`).join(", ")}`);
+      if (r.weapon_decos.length) lines.push(`武器珠: ${r.weapon_decos.map(d => `${d.name}×${d.count}`).join(", ")}`);
+      lines.push(`余り防具スロ: ${fmtFree(r.free_armor_slots)}`);
+      if (r.activated_series.length) lines.push(`シリーズ/グループ: ${r.activated_series.map(s => s.activated).join(", ")}`);
+      return lines.join("\n");
+    }
+
+    function lookupMaterial(kind, name) {
+      const bucket = (META && META.materials && META.materials[kind]) || {};
+      if (bucket[name]) return bucket[name];
+      const n = normText(name);
+      for (const [k, v] of Object.entries(bucket)) {
+        if (normText(k) === n) return v;
+      }
+      return null;
+    }
+
+    function getEquipUnlocks(kind, name) {
+      const out = [];
+      const seen = new Set();
+      const u = (META && META.unlocks) || {};
+      if (kind === "armors" && u.by_armor && u.by_armor[name]) {
+        const d = u.by_armor[name];
+        out.push({ tag: d.tag, unlock: d.unlock, source: name });
+        seen.add(d.unlock);
+      }
+      const info = lookupMaterial(kind, name);
+      if (info && info.materials && u.by_material) {
+        info.materials.forEach(m => {
+          const hit = u.by_material[m.name];
+          if (hit && !seen.has(hit.unlock)) {
+            out.push({ tag: hit.tag, unlock: hit.unlock, source: m.name });
+            seen.add(hit.unlock);
+          }
+        });
+      }
+      return out;
+    }
+
+    function showEquipMaterials(kind, name) {
+      const info = lookupMaterial(kind, name);
+      const unlocks = getEquipUnlocks(kind, name);
+      document.getElementById("mat-modal-title").textContent = `${name} の解放条件・必要素材`;
+      const body = document.getElementById("mat-modal-body");
+      const unlockHtml = unlocks.length
+        ? `<div class="unlock-box">${unlocks.map(u => `<div><span class="unlock-tag" style="margin-left:0;margin-right:6px;">${u.tag}</span><strong>${u.source}</strong>: ${u.unlock}</div>`).join("")}</div>`
+        : "";
+      if (!info || !info.materials || !info.materials.length) {
+        body.innerHTML = unlockHtml + `<div style="color:var(--muted);">この装備の素材データが見つかりません。</div>`;
+      } else {
+        const rows = info.materials.map(m =>
+          `<div class="mat-row"><span>${m.name}</span><strong style="color:var(--accent);">×${m.qty}</strong></div>`
+        ).join("");
+        const priceHtml = info.price
+          ? `<div style="margin-top:8px;text-align:right;color:var(--muted);font-size:12.5px;">生産費用: <strong style="color:var(--text);">${info.price.toLocaleString()} z</strong></div>`
+          : "";
+        body.innerHTML = unlockHtml + rows + priceHtml;
+      }
+      document.getElementById("mat-modal").classList.remove("hidden");
+    }
+
+    function showSetMaterials(idx, isMyset) {
+      const list = isMyset ? getMysets() : lastResults;
+      const r = list[idx];
+      if (!r) return;
+      const totals = {};
+      let totalPrice = 0;
+      const missing = [];
+      PARTS.forEach(p => {
+        const name = r.armors[p].name;
+        const info = lookupMaterial("armors", name);
+        if (!info) { missing.push(name); return; }
+        totalPrice += info.price || 0;
+        (info.materials || []).forEach(m => {
+          totals[m.name] = (totals[m.name] || 0) + m.qty;
+        });
+      });
+      if (r.charm && !r.charm.is_custom) {
+        const info = lookupMaterial("charms", r.charm.name);
+        if (info) {
+          totalPrice += info.price || 0;
+          (info.materials || []).forEach(m => {
+            totals[m.name] = (totals[m.name] || 0) + m.qty;
+          });
+        }
+      }
+      document.getElementById("mat-modal-title").textContent = "この構成の合計必要素材";
+      const rows = Object.entries(totals)
+        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+        .map(([k, v]) => `<div class="mat-row"><span>${k}</span><strong style="color:var(--accent);">×${v}</strong></div>`)
+        .join("");
+      const missHtml = missing.length
+        ? `<div style="margin-top:6px;color:var(--muted);font-size:11.5px;">※素材データなし: ${missing.join(", ")}</div>`
+        : "";
+      const priceHtml = totalPrice
+        ? `<div style="margin-top:8px;text-align:right;color:var(--muted);font-size:12.5px;">合計生産費用: <strong style="color:var(--text);">${totalPrice.toLocaleString()} z</strong></div>`
+        : "";
+      document.getElementById("mat-modal-body").innerHTML = (rows || `<div style="color:var(--muted);">素材データがありません。</div>`) + priceHtml + missHtml;
+      document.getElementById("mat-modal").classList.remove("hidden");
+    }
+
+    function closeMatModal() {
+      document.getElementById("mat-modal").classList.add("hidden");
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeMatModal();
+    });
+
+    function copyBuild(idx, isMyset) {
+      const list = isMyset ? getMysets() : lastResults;
+      navigator.clipboard.writeText(formatBuildText(list[idx]));
+      showToast("クリップボードにコピーしました");
+    }
+
+    function getMysets() {
+      try { return JSON.parse(localStorage.getItem("mhwilds_mysets") || "[]"); }
+      catch { return []; }
+    }
+    function updateMysetCount() {
+      document.getElementById("myset-count").textContent = getMysets().length;
+    }
+    function saveMyset(idx) {
+      const r = Object.assign({}, lastResults[idx]);
+      const label = prompt("マイセット名を入力", `マイセット ${getMysets().length + 1}`);
+      if (!label) return;
+      r._label = label;
+      r._state = buildStateSnapshot();
+      const list = getMysets();
+      list.unshift(r);
+      localStorage.setItem("mhwilds_mysets", JSON.stringify(list));
+      updateMysetCount();
+      showToast("マイセットに保存しました");
+    }
+    function loadMysetToSim(idx) {
+      const list = getMysets();
+      const item = list[idx];
+      if (!item) return;
+      if (item._state) {
+        applyStateSnapshot(item._state);
+      } else {
+        // Fallback for mysets saved before _state was stored
+        clearFixes();
+        PARTS.forEach(p => {
+          if (item.armors && item.armors[p] && pickers["fix-" + p]) {
+            pickers["fix-" + p].setValue(item.armors[p].name);
+          }
+        });
+        if (item.charm && pickers["fix-charm"]) {
+          pickers["fix-charm"].setValue(item.charm.name);
+        }
+      }
+      saveState();
+      switchTab("sim");
+      showToast(`${item._label || "マイセット"} を条件に読み込みました`);
+      runSearch();
+    }
+    function deleteMyset(idx) {
+      const list = getMysets();
+      list.splice(idx, 1);
+      localStorage.setItem("mhwilds_mysets", JSON.stringify(list));
+      updateMysetCount();
+      renderMysets();
+    }
+    function renderMysets() {
+      const list = getMysets();
+      const area = document.getElementById("mysets-area");
+      if (!list.length) {
+        area.innerHTML = `<div class="card" style="color:var(--muted);">保存されたマイセットはまだありません。</div>`;
+        return;
+      }
+      area.innerHTML = list.map((r, i) => buildCardHtml(r, i, true)).join("");
+    }
+
+    async function loadCustomCharms() {
+      const list = getStoredCustomCharms();
+      const wrap = document.getElementById("custom-charms-list");
+      if (!list.length) {
+        wrap.innerHTML = `<div style="color:var(--muted);font-size:12.5px;">登録されたカスタム護石はありません。</div>`;
+        return;
+      }
+      wrap.innerHTML = list.map(c => {
+        const sk = Object.entries(c.skills).map(([k, v]) => `${k}Lv${v}`).join(" / ");
+        return `<div class="skill-item">
+          <div>
+            <div class="name">★ ${c.name}</div>
+            <div class="sub">${sk} | 防具スロ[${c.armor_slots.join("-")}] 武器スロ[${c.weapon_slots.join("-")}]</div>
+          </div>
+          <button class="btn-sm btn-danger" onclick="deleteCustomCharm('${c.name}')">削除</button>
+        </div>`;
+      }).join("");
+    }
+
+    async function saveCustomCharm() {
+      const name = document.getElementById("cc-name").value.trim() || "カスタム護石";
+      const skills = {};
+      const s1 = pickers["cc-s1"] ? pickers["cc-s1"].getValue() : "";
+      const v1 = Number(document.getElementById("cc-v1").value);
+      const s2 = pickers["cc-s2"] ? pickers["cc-s2"].getValue() : "";
+      const v2 = Number(document.getElementById("cc-v2").value);
+      if (s1 && v1 > 0) skills[s1] = v1;
+      if (s2 && v2 > 0) skills[s2] = v2;
+      const parseS = (s) => (s || "").split(/[^0-9]+/).map(Number).filter(n => !Number.isNaN(n)).slice(0, 3).concat([0, 0, 0]).slice(0, 3).sort((a, b) => b - a);
+      const list = getStoredCustomCharms().filter(c => c.name !== name);
+      list.push({
+        name,
+        rarity: 8,
+        skills,
+        armor_slots: parseS(document.getElementById("cc-aslots").value),
+        weapon_slots: parseS(document.getElementById("cc-wslots").value),
+        is_custom: true,
+      });
+      setStoredCustomCharms(list);
+      showToast("護石をブラウザに保存しました");
+      await init();
+      loadCustomCharms();
+    }
+
+    async function deleteCustomCharm(name) {
+      const list = getStoredCustomCharms().filter(c => c.name !== name);
+      setStoredCustomCharms(list);
+      showToast("護石を削除しました");
+      await init();
+      loadCustomCharms();
+    }
+
+    init();
+  </script>
+</body>
+</html>
