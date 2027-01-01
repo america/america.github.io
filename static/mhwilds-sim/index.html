@@ -807,6 +807,7 @@
       <div class="card-title">
         <span>スクショ一括OCR読み取り（Linux / Windows / Mac ブラウザ完結）</span>
         <div class="row">
+          <button class="btn-sm" id="art-ocr-screen-btn" style="border-color:var(--green);color:var(--green);font-weight:700;" onclick="toggleOcrScreenWatch()">画面共有で完全自動読取</button>
           <button class="btn-sm" id="art-ocr-watch-btn" style="border-color:var(--blue);color:#8cc4ff;" onclick="toggleOcrFolderWatch()">フォルダ自動監視を開始</button>
           <button class="btn-sm" style="border-color:var(--green);color:var(--green);" onclick="exportOcrCsv()">CSVダウンロード</button>
           <button class="btn-sm" style="border-color:var(--accent);color:var(--accent);" onclick="sendOcrToMatrix()">横並びシートへ転記</button>
@@ -846,6 +847,7 @@
       </div>
 
       <div id="art-ocr-status" style="font-size:12.5px;color:var(--blue);margin-bottom:8px;"></div>
+      <video id="art-ocr-video" class="hidden" muted playsinline></video>
       <div id="art-ocr-results" style="overflow-x:auto;"></div>
     </div>
   </section>
@@ -2979,6 +2981,180 @@
     let ocrWatchTimer = null;
     let ocrWatchSeen = new Set();
     let ocrWatchBusy = false;
+    let ocrScreenStream = null;
+    let ocrScreenTimer = null;
+    let ocrScreenBusy = false;
+    let ocrScreenPrevThumb = null;
+    let ocrScreenLastOcrThumb = null;
+    let ocrScreenLastSig = "";
+
+    function stopOcrScreenWatch(msg) {
+      if (ocrScreenTimer) { clearInterval(ocrScreenTimer); ocrScreenTimer = null; }
+      if (ocrScreenStream) {
+        ocrScreenStream.getTracks().forEach(t => t.stop());
+        ocrScreenStream = null;
+      }
+      const v = document.getElementById("art-ocr-video");
+      if (v) v.srcObject = null;
+      ocrScreenPrevThumb = null;
+      ocrScreenLastOcrThumb = null;
+      ocrScreenLastSig = "";
+      ocrScreenBusy = false;
+      const btn = document.getElementById("art-ocr-screen-btn");
+      if (btn) {
+        btn.textContent = "画面共有で完全自動読取";
+        btn.style.borderColor = "var(--green)";
+        btn.style.color = "var(--green)";
+      }
+      if (msg) {
+        const statusEl = document.getElementById("art-ocr-status");
+        if (statusEl) statusEl.textContent = msg;
+        showToast(msg);
+      }
+    }
+
+    async function toggleOcrScreenWatch() {
+      if (ocrScreenStream) {
+        stopOcrScreenWatch("画面共有・自動読取を停止しました");
+        return;
+      }
+      if (!navigator.mediaDevices || typeof navigator.mediaDevices.getDisplayMedia !== "function") {
+        showToast("このブラウザは画面共有キャプチャに非対応です");
+        return;
+      }
+      const statusEl = document.getElementById("art-ocr-status");
+      const btn = document.getElementById("art-ocr-screen-btn");
+      try {
+        statusEl.textContent = "モンハンを表示しているモニターを選択してください...";
+        const stream = await navigator.mediaDevices.getDisplayMedia({
+          video: { frameRate: { ideal: 5, max: 10 } },
+          audio: false,
+        });
+        ocrScreenStream = stream;
+        const v = document.getElementById("art-ocr-video");
+        v.srcObject = stream;
+        await v.play();
+        const track = stream.getVideoTracks()[0];
+        if (track) track.onended = () => stopOcrScreenWatch("画面共有が終了しました");
+
+        btn.textContent = "画面監視中（クリックで停止）";
+        btn.style.borderColor = "var(--red)";
+        btn.style.color = "var(--red)";
+        await getOcrWorker((m) => { statusEl.textContent = m; });
+        statusEl.textContent = "画面監視中: ゲーム内で再付与／復元するたびに自動で読み取って横並びシートへ追記します";
+        showToast("画面共有・完全自動読取を開始しました");
+        ocrScreenTimer = setInterval(pollOcrScreenFrame, 1200);
+      } catch (e) {
+        stopOcrScreenWatch("");
+        if (e && e.name !== "NotAllowedError" && e.name !== "AbortError") {
+          statusEl.textContent = `画面共有エラー: ${e.message || e}`;
+        } else {
+          statusEl.textContent = "";
+        }
+      }
+    }
+
+    function getCropRect(w, h, cropMode) {
+      if (cropMode === "result_after" && w / h >= 1.55) {
+        return { sx: Math.round(w * 0.79), sy: Math.round(h * 0.08), sw: Math.round(w * 0.20), sh: Math.round(h * 0.78) };
+      }
+      if (cropMode === "full169" && w / h >= 1.55) {
+        return { sx: Math.round(w * 0.58), sy: Math.round(h * 0.08), sw: Math.round(w * 0.24), sh: Math.round(h * 0.78) };
+      }
+      return { sx: 0, sy: 0, sw: w, sh: h };
+    }
+
+    function sampleVideoThumb(video, rect) {
+      const tw = 64, th = 120;
+      const cv = document.createElement("canvas");
+      cv.width = tw; cv.height = th;
+      const ctx = cv.getContext("2d");
+      ctx.drawImage(video, rect.sx, rect.sy, rect.sw, rect.sh, 0, 0, tw, th);
+      const d = ctx.getImageData(0, 0, tw, th).data;
+      const out = new Uint8Array(tw * th);
+      for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+        out[p] = Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
+      }
+      return out;
+    }
+
+    function meanAbsDiff(a, b) {
+      if (!a || !b || a.length !== b.length) return 255;
+      let sum = 0;
+      for (let i = 0; i < a.length; i++) sum += Math.abs(a[i] - b[i]);
+      return sum / a.length;
+    }
+
+    function preprocessVideoFrame(video, rect) {
+      const scale = rect.sw < 600 ? 2 : 1.5;
+      const cv = document.createElement("canvas");
+      cv.width = Math.round(rect.sw * scale);
+      cv.height = Math.round(rect.sh * scale);
+      const ctx = cv.getContext("2d");
+      ctx.drawImage(video, rect.sx, rect.sy, rect.sw, rect.sh, 0, 0, cv.width, cv.height);
+      const idata = ctx.getImageData(0, 0, cv.width, cv.height);
+      const d = idata.data;
+      for (let i = 0; i < d.length; i += 4) {
+        const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+        let inv = 255 - lum;
+        inv = Math.max(0, Math.min(255, (inv - 128) * 1.65 + 128));
+        d[i] = d[i + 1] = d[i + 2] = inv;
+      }
+      ctx.putImageData(idata, 0, 0);
+      return cv;
+    }
+
+    async function pollOcrScreenFrame() {
+      if (!ocrScreenStream || ocrScreenBusy) return;
+      const v = document.getElementById("art-ocr-video");
+      if (!v || !v.videoWidth || !v.videoHeight) return;
+      const cropMode = document.getElementById("art-ocr-crop").value;
+      const rect = getCropRect(v.videoWidth, v.videoHeight, cropMode);
+      const thumb = sampleVideoThumb(v, rect);
+
+      const diffPrev = meanAbsDiff(thumb, ocrScreenPrevThumb);
+      ocrScreenPrevThumb = thumb;
+      // Wait until animation settles
+      if (diffPrev > 8) return;
+      // Skip if unchanged since last OCR
+      if (ocrScreenLastOcrThumb && meanAbsDiff(thumb, ocrScreenLastOcrThumb) < 4) return;
+
+      ocrScreenBusy = true;
+      ocrScreenLastOcrThumb = thumb;
+      const statusEl = document.getElementById("art-ocr-status");
+      try {
+        statusEl.textContent = "画面変化を検知 → 自動OCR解析中...";
+        const worker = await getOcrWorker((m) => { statusEl.textContent = m; });
+        const cv = preprocessVideoFrame(v, rect);
+        const { data } = await worker.recognize(cv);
+        const parsed = parseArtianOcrText(data && data.text ? data.text : "");
+        const hasSignal = Boolean(parsed.series || parsed.group || parsed.restoreText);
+        const sig = `${parsed.series}|${parsed.group}|${parsed.restoreText}`;
+        if (!hasSignal) {
+          statusEl.textContent = "画面監視中（装備詳細パネル待機中...）";
+          return;
+        }
+        if (sig === ocrScreenLastSig) {
+          statusEl.textContent = `画面監視中（直前と同一結果をスキップ: ${parsed.series || ""} / ${parsed.group || ""}）`;
+          return;
+        }
+        ocrScreenLastSig = sig;
+        const ts = new Date().toTimeString().slice(0, 8);
+        const rec = Object.assign({ file: `screen_${ts}` }, parsed);
+        artianOcrResults.push(rec);
+        renderOcrResults();
+        const autoMatrix = document.getElementById("art-ocr-auto-matrix");
+        if (autoMatrix && autoMatrix.checked) {
+          appendOcrItemsToMatrix([rec]);
+        }
+        statusEl.textContent = `自動記録しました (${ts}): ${parsed.series || "—"} / ${parsed.group || "—"} ${parsed.restoreText ? `[${parsed.restoreText}]` : ""}`;
+        showToast(`自動記録: ${parsed.series || ""} / ${parsed.group || ""}`);
+      } catch (e) {
+        console.error(e);
+      } finally {
+        ocrScreenBusy = false;
+      }
+    }
 
     async function toggleOcrFolderWatch() {
       const btn = document.getElementById("art-ocr-watch-btn");
