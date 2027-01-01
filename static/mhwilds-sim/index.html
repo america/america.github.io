@@ -801,6 +801,47 @@
       <div id="art-tbl-list" style="overflow-x:auto;"></div>
       </div>
     </div>
+
+    <!-- Screenshot Batch OCR (Browser-only, OS-independent) -->
+    <div class="card" style="margin-top:16px;" id="art-ocr-card">
+      <div class="card-title">
+        <span>スクショ一括OCR読み取り（Linux / Windows / Mac ブラウザ完結）</span>
+        <div class="row">
+          <button class="btn-sm" style="border-color:var(--green);color:var(--green);" onclick="exportOcrCsv()">CSVダウンロード</button>
+          <button class="btn-sm" style="border-color:var(--accent);color:var(--accent);" onclick="sendOcrToMatrix()">横並びシートへ転記</button>
+          <button class="btn-sm" onclick="sendOcrToSingleTable()">単体テーブルへ転記</button>
+          <button class="btn-sm btn-danger" onclick="clearOcrResults()">クリア</button>
+        </div>
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">
+        加工屋の「巨戟アーティアの復元強化」「スキルの再付与」画面のスクショを複数ドロップ、ファイル選択、または <strong>Ctrl+V で直接貼り付け</strong>できます（初回のみ日本語OCR辞書をブラウザへ読み込みます）。
+      </div>
+
+      <div class="row" style="margin-bottom:10px;gap:10px;">
+        <label style="font-size:12.5px;">切り抜きモード:
+          <select id="art-ocr-crop">
+            <option value="full169" selected>16:9全画面（右側の装備詳細パネルを自動切抜）</option>
+            <option value="whole">画像全体（トリミング済みスクショ用）</option>
+          </select>
+        </label>
+        <label style="font-size:12.5px;">横並び転記先の列:
+          <select id="art-ocr-target-col"></select>
+        </label>
+      </div>
+
+      <div id="art-ocr-drop" onclick="document.getElementById('art-ocr-files').click()"
+           ondragover="event.preventDefault();this.style.borderColor='var(--accent)';"
+           ondragleave="this.style.borderColor='var(--border)';"
+           ondrop="handleOcrDrop(event)"
+           style="border:2px dashed var(--border);border-radius:8px;padding:18px;text-align:center;cursor:pointer;background:var(--bg);margin-bottom:10px;">
+        <div style="font-size:13.5px;font-weight:700;color:var(--text);">ここにスクショをドラッグ＆ドロップ / クリックして複数選択 / Ctrl+V で貼り付け</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:4px;">対応形式: PNG / JPG / WebP（1920×1080 / 4K / 切り抜き画像）</div>
+        <input type="file" id="art-ocr-files" accept="image/*" multiple class="hidden" onchange="runArtianOcrFiles(this.files);this.value='';" />
+      </div>
+
+      <div id="art-ocr-status" style="font-size:12.5px;color:var(--blue);margin-bottom:8px;"></div>
+      <div id="art-ocr-results" style="overflow-x:auto;"></div>
+    </div>
   </section>
 
   <!-- Owned Decorations View -->
@@ -2662,6 +2703,7 @@
       setArtianQuickTier(3);
       onArtianTableSelectorChange();
       initArtianMatrixOnce();
+      initArtianOcrOnce();
     }
 
     function switchArtianTableMode(mode) {
@@ -2919,6 +2961,336 @@
           <tbody>${bodyRows}</tbody>
         </table>
       `;
+      refreshOcrTargetColOptions();
+    }
+
+    // ===== Screenshot Batch OCR (Tesseract.js WASM, Lazy-loaded) =====
+    let artianOcrResults = [];
+    let tesseractLoadPromise = null;
+    let tesseractWorker = null;
+    let artianOcrInited = false;
+
+    function initArtianOcrOnce() {
+      if (artianOcrInited) return;
+      artianOcrInited = true;
+      refreshOcrTargetColOptions();
+      renderOcrResults();
+      window.addEventListener("paste", (e) => {
+        const view = document.getElementById("view-artian");
+        if (!view || view.classList.contains("hidden")) return;
+        const items = e.clipboardData && e.clipboardData.items ? Array.from(e.clipboardData.items) : [];
+        const imgs = items.filter(it => it.type && it.type.startsWith("image/")).map(it => it.getAsFile()).filter(Boolean);
+        if (imgs.length) {
+          e.preventDefault();
+          runArtianOcrFiles(imgs);
+        }
+      });
+    }
+
+    function refreshOcrTargetColOptions() {
+      const sel = document.getElementById("art-ocr-target-col");
+      if (!sel || !artianMatrix) return;
+      const prev = sel.value;
+      const wName = (id) => (ARTIAN_WEAPONS.find(x => x.id === id) || {}).name || id;
+      sel.innerHTML = artianMatrix.cols.map((c, i) =>
+        `<option value="${c.id}">列${i + 1}: ${wName(c.wtype)} (${ARTIAN_ELEM_LABELS[c.elem] || c.elem})</option>`
+      ).join("");
+      if (prev && artianMatrix.cols.some(c => c.id === prev)) sel.value = prev;
+    }
+
+    function handleOcrDrop(ev) {
+      ev.preventDefault();
+      ev.currentTarget.style.borderColor = "var(--border)";
+      if (ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files.length) {
+        runArtianOcrFiles(ev.dataTransfer.files);
+      }
+    }
+
+    function loadTesseractJs() {
+      if (window.Tesseract) return Promise.resolve(window.Tesseract);
+      if (tesseractLoadPromise) return tesseractLoadPromise;
+      tesseractLoadPromise = new Promise((resolve, reject) => {
+        const sc = document.createElement("script");
+        sc.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+        sc.onload = () => resolve(window.Tesseract);
+        sc.onerror = () => reject(new Error("Tesseract.js の読み込みに失敗しました（ネットワーク接続を確認してください）"));
+        document.head.appendChild(sc);
+      });
+      return tesseractLoadPromise;
+    }
+
+    async function getOcrWorker(statusCb) {
+      if (tesseractWorker) return tesseractWorker;
+      statusCb("日本語OCRエンジンを読み込み中（初回は数秒かかります）...");
+      const T = await loadTesseractJs();
+      tesseractWorker = await T.createWorker("jpn", 1, {
+        logger: (m) => {
+          if (m && m.status && typeof m.progress === "number") {
+            statusCb(`OCR準備中: ${m.status} (${Math.round(m.progress * 100)}%)`);
+          }
+        },
+      });
+      return tesseractWorker;
+    }
+
+    function preprocessOcrImage(file, cropMode) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const w = img.naturalWidth;
+            const h = img.naturalHeight;
+            let sx = 0, sy = 0, sw = w, sh = h;
+            if (cropMode === "full169" && w / h >= 1.55) {
+              // MHWilds 装備詳細パネル (x: 58%-82%, y: 8%-86%)
+              sx = Math.round(w * 0.58);
+              sy = Math.round(h * 0.08);
+              sw = Math.round(w * 0.24);
+              sh = Math.round(h * 0.78);
+            }
+            const scale = sw < 600 ? 2 : 1.5;
+            const cv = document.createElement("canvas");
+            cv.width = Math.round(sw * scale);
+            cv.height = Math.round(sh * scale);
+            const ctx = cv.getContext("2d");
+            ctx.drawImage(img, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
+            // White-on-dark UI -> dark-on-white high-contrast grayscale
+            const idata = ctx.getImageData(0, 0, cv.width, cv.height);
+            const d = idata.data;
+            for (let i = 0; i < d.length; i += 4) {
+              const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+              let inv = 255 - lum;
+              inv = Math.max(0, Math.min(255, (inv - 128) * 1.65 + 128));
+              d[i] = d[i + 1] = d[i + 2] = inv;
+            }
+            ctx.putImageData(idata, 0, 0);
+            URL.revokeObjectURL(url);
+            resolve(cv);
+          } catch (err) {
+            URL.revokeObjectURL(url);
+            reject(err);
+          }
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("画像を開けませんでした")); };
+        img.src = url;
+      });
+    }
+
+    function ocrSimilarity(a, b) {
+      if (!a || !b) return 0;
+      if (a.includes(b) || b.includes(a)) return 1.0;
+      let hit = 0;
+      const used = new Set();
+      for (const ch of b) {
+        const idx = a.indexOf(ch);
+        if (idx >= 0 && !used.has(idx)) { hit++; used.add(idx); }
+      }
+      return hit / Math.max(b.length, 1);
+    }
+
+    function bestDictMatch(lines, dict, minScore = 0.6) {
+      let best = "", bestScore = 0;
+      for (const line of lines) {
+        const clean = line.replace(/[\s・:：|+＋\-0-9]/g, "");
+        if (clean.length < 2) continue;
+        for (const cand of dict) {
+          const sc = ocrSimilarity(clean, cand);
+          if (sc > bestScore) { bestScore = sc; best = cand; }
+        }
+      }
+      return bestScore >= minScore ? best : "";
+    }
+
+    function parseArtianOcrText(rawText) {
+      const norm = String(rawText || "").replace(/\r/g, "");
+      const lines = norm.split("\n").map(l => l.trim()).filter(Boolean);
+      const compact = lines.join("\n").replace(/\s+/g, "");
+
+      // Attribute
+      const elemMap = [
+        ["火属性", "火"], ["水属性", "水"], ["雷属性", "雷"], ["氷属性", "氷"], ["龍属性", "龍"],
+        ["麻痺属性", "麻痺"], ["睡眠属性", "睡眠"], ["毒属性", "毒"], ["爆破属性", "爆破"], ["無属性", "無属性"]
+      ];
+      let elem = "";
+      for (const [k, v] of elemMap) { if (compact.includes(k)) { elem = v; break; } }
+
+      // Gogmazios type
+      let gogType = "";
+      if (compact.includes("攻撃激化")) gogType = "攻撃激化";
+      else if (compact.includes("会心激化")) gogType = "会心激化";
+      else if (compact.includes("属性激化")) gogType = "属性激化";
+
+      // Production bonuses (count atk/aff lines before 性能タイプ or 復元ボーナス)
+      const prodPart = norm.split(/性能タイプ|発動スキル|復元ボーナス/)[0] || "";
+      const prodAtk = (prodPart.match(/攻撃力増強|基礎攻撃/g) || []).length;
+      const prodAff = (prodPart.match(/会心率増強/g) || []).length;
+      const prodText = [prodAtk ? `攻×${prodAtk}` : "", prodAff ? `会×${prodAff}` : ""].filter(Boolean).join(" ") || "";
+
+      // Series & Group skills using META dictionary
+      const series = bestDictMatch(lines, artianSeriesOpts, 0.65);
+      const group = bestDictMatch(lines, artianGroupOpts, 0.65);
+
+      // Restore bonuses (lines after 復元ボーナス, or matching 強化)
+      const restoreSection = norm.includes("復元ボーナス") ? norm.split("復元ボーナス").slice(1).join("\n") : norm;
+      const rLines = restoreSection.split("\n").map(l => l.trim()).filter(Boolean);
+      const restores = [];
+      for (const l of rLines) {
+        if (restores.length >= 5) break;
+        const c = l.replace(/\s+/g, "");
+        let kind = "";
+        if (/基礎攻撃|攻撃力強化/.test(c)) kind = "攻";
+        else if (/会心率強化|会心強化/.test(c)) kind = "会";
+        else if (/属性強化/.test(c)) kind = "属";
+        else if (/斬れ味|切れ味/.test(c)) kind = "斬";
+        else if (/装填数/.test(c)) kind = "装";
+        if (!kind) continue;
+        let tier = "Ⅰ";
+        if (/EX|ＥＸ/i.test(c)) tier = "EX";
+        else if (/Ⅲ|III/.test(c)) tier = "Ⅲ";
+        else if (/Ⅱ|II/.test(c)) tier = "Ⅱ";
+        else if (kind === "攻" && /\+12/.test(c)) tier = "EX";
+        else if (kind === "攻" && /\+9/.test(c)) tier = "Ⅲ";
+        else if (kind === "攻" && /\+6/.test(c)) tier = "Ⅱ";
+        else if (kind === "会" && /\+10/.test(c)) tier = "EX";
+        else if (kind === "会" && /\+8/.test(c)) tier = "Ⅲ";
+        else if (kind === "会" && /\+6/.test(c)) tier = "Ⅱ";
+        else if (kind === "斬" && /\+50/.test(c)) tier = "EX";
+        restores.push(`${kind}${tier}`);
+      }
+
+      return {
+        elem: elem || "不明",
+        gogType: gogType || "不明",
+        prodText,
+        series,
+        group,
+        restoreText: restores.join(" / "),
+        rawText: norm,
+      };
+    }
+
+    async function runArtianOcrFiles(fileList) {
+      const files = Array.from(fileList || []).filter(f => f && f.type && f.type.startsWith("image/"));
+      if (!files.length) return;
+      const statusEl = document.getElementById("art-ocr-status");
+      const cropMode = document.getElementById("art-ocr-crop").value;
+      try {
+        const worker = await getOcrWorker((msg) => { statusEl.textContent = msg; });
+        for (let i = 0; i < files.length; i++) {
+          const f = files[i];
+          statusEl.textContent = `解析中 (${i + 1}/${files.length}): ${f.name || "貼り付け画像"}`;
+          const canvas = await preprocessOcrImage(f, cropMode);
+          const { data } = await worker.recognize(canvas);
+          const parsed = parseArtianOcrText(data && data.text ? data.text : "");
+          artianOcrResults.push(Object.assign({ file: f.name || `paste_${artianOcrResults.length + 1}.png` }, parsed));
+          renderOcrResults();
+        }
+        statusEl.textContent = `完了: ${files.length}枚のスクショを解析しました（合計 ${artianOcrResults.length}件）`;
+        showToast(`${files.length}枚のスクショを解析しました`);
+      } catch (e) {
+        statusEl.textContent = `エラー: ${e.message || e}`;
+      }
+    }
+
+    function updateOcrField(idx, field, val) {
+      if (!artianOcrResults[idx]) return;
+      artianOcrResults[idx][field] = val;
+    }
+
+    function clearOcrResults() {
+      artianOcrResults = [];
+      document.getElementById("art-ocr-status").textContent = "";
+      renderOcrResults();
+    }
+
+    function renderOcrResults() {
+      const wrap = document.getElementById("art-ocr-results");
+      if (!wrap) return;
+      if (!artianOcrResults.length) {
+        wrap.innerHTML = `<div style="color:var(--muted);font-size:12.5px;">解析結果がここに一覧表示されます（各セルは手動修正も可能です）。</div>`;
+        return;
+      }
+      wrap.innerHTML = `<table class="armor-table">
+        <tr style="color:var(--muted);font-size:12px;">
+          <td>#</td><td>ファイル</td><td>属性</td><td>激化</td><td>シリーズスキル</td><td>グループスキル</td><td>復元5枠</td><td></td>
+        </tr>
+        ${artianOcrResults.map((r, i) => `<tr>
+          <td>${i + 1}</td>
+          <td style="font-size:11.5px;color:var(--muted);max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escArt(r.rawText)}">${escArt(r.file)}</td>
+          <td><input type="text" value="${escArt(r.elem)}" style="width:62px;padding:3px 5px;font-size:12px;" onchange="updateOcrField(${i},'elem',this.value)" /></td>
+          <td><input type="text" value="${escArt(r.gogType)}" style="width:76px;padding:3px 5px;font-size:12px;" onchange="updateOcrField(${i},'gogType',this.value)" /></td>
+          <td><input type="text" value="${escArt(r.series)}" list="art-series-datalist" placeholder="不明" style="width:130px;padding:3px 5px;font-size:12px;" onchange="updateOcrField(${i},'series',this.value)" /></td>
+          <td><input type="text" value="${escArt(r.group)}" list="art-series-datalist" placeholder="不明" style="width:120px;padding:3px 5px;font-size:12px;${r.group === "ヌシの魂" ? "border-color:var(--blue);color:#8cc4ff;font-weight:700;" : ""}" onchange="updateOcrField(${i},'group',this.value)" /></td>
+          <td><input type="text" value="${escArt(r.restoreText)}" placeholder="復元5枠" style="width:190px;padding:3px 5px;font-size:12px;" onchange="updateOcrField(${i},'restoreText',this.value)" /></td>
+          <td><button class="btn-sm btn-danger" onclick="artianOcrResults.splice(${i},1);renderOcrResults()">×</button></td>
+        </tr>`).join("")}
+      </table>`;
+    }
+
+    function exportOcrCsv() {
+      if (!artianOcrResults.length) { showToast("出力する解析結果がありません"); return; }
+      const escCsv = (v) => `"${String(v || "").replace(/"/g, '""')}"`;
+      const header = ["#", "ファイル", "属性", "激化", "生産ボーナス", "シリーズスキル", "グループスキル", "復元ボーナス"];
+      const lines = [header.map(escCsv).join(",")];
+      artianOcrResults.forEach((r, i) => {
+        lines.push([i + 1, r.file, r.elem, r.gogType, r.prodText, r.series, r.group, r.restoreText].map(escCsv).join(","));
+      });
+      const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `gogmazios-artian-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast(`CSVをダウンロードしました（${artianOcrResults.length}件）`);
+    }
+
+    function sendOcrToMatrix() {
+      if (!artianOcrResults.length) { showToast("転記する解析結果がありません"); return; }
+      const colId = document.getElementById("art-ocr-target-col").value;
+      if (!colId || !artianMatrix) return;
+      snapshotArtianMatrix();
+      // Find first empty row for this column
+      let startRow = artianMatrix.rows.findIndex(r => !r.cells || !r.cells[colId] || (!r.cells[colId].s && !r.cells[colId].g));
+      if (startRow < 0) startRow = artianMatrix.rows.length;
+      artianOcrResults.forEach((r, i) => {
+        const ri = startRow + i;
+        while (artianMatrix.rows.length <= ri) artianMatrix.rows.push({ cells: {} });
+        if (!artianMatrix.rows[ri].cells) artianMatrix.rows[ri].cells = {};
+        artianMatrix.rows[ri].cells[colId] = {
+          s: r.series || "",
+          g: r.group || "",
+          pick: r.group === "ヌシの魂" && (r.series === "黒蝕竜の力" || r.series === "巨戟龍の黙示録"),
+        };
+      });
+      saveArtianMatrix();
+      switchArtianTableMode("matrix");
+      renderArtianMatrix();
+      showToast(`${artianOcrResults.length}件を横並び比較シートへ転記しました`);
+      document.getElementById("art-table-card").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function sendOcrToSingleTable() {
+      if (!artianOcrResults.length) { showToast("転記する解析結果がありません"); return; }
+      switchArtianTableMode("single");
+      const tblKind = document.getElementById("art-tbl-kind").value;
+      const key = getArtianTableKey();
+      const rows = getCurrentArtianRows();
+      artianTableUndo = { key, snapshot: JSON.parse(JSON.stringify(rows)) };
+      artianOcrResults.forEach(r => {
+        const text = tblKind === "gog_skill"
+          ? ([r.series, r.group].filter(Boolean).join(" / ") || "(スキル未検出)")
+          : (r.restoreText || "(復元未検出)");
+        rows.push({
+          text,
+          memo: `${r.elem} / ${r.gogType}`,
+          hit: r.group === "ヌシの魂",
+        });
+      });
+      saveArtianTables();
+      renderArtianTable();
+      showToast(`${artianOcrResults.length}件を単体テーブルへ転記しました`);
+      document.getElementById("art-table-card").scrollIntoView({ behavior: "smooth", block: "start" });
     }
 
     function onArtianTableSelectorChange() {
