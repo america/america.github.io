@@ -416,6 +416,7 @@
     <h1>MHWilds スキルシミュレーター</h1>
     <div class="header-tabs">
       <button class="tab-btn active" id="tab-sim" onclick="switchTab('sim')">シミュレーター</button>
+      <button class="tab-btn" id="tab-artian" onclick="switchTab('artian')">アーティア計算</button>
       <button class="tab-btn" id="tab-decos" onclick="switchTab('decos')">所持装飾品 (<span id="owned-deco-count">0</span>)</button>
       <button class="tab-btn" id="tab-charms" onclick="switchTab('charms')">手持ち護石登録</button>
       <button class="tab-btn" id="tab-mysets" onclick="switchTab('mysets')">マイセット (<span id="myset-count">0</span>)</button>
@@ -588,6 +589,105 @@
       <div id="results-area"></div>
     </section>
   </main>
+
+  <!-- Artian Weapon Simulator View -->
+  <section id="view-artian" class="hidden" style="max-width:1280px;margin:16px auto;padding:0 20px;">
+    <div class="layout" style="padding:0;grid-template-columns:460px 1fr;">
+      <div class="card">
+        <div class="card-title">
+          <span>アーティア / 巨戟アーティア 武器設定</span>
+          <div class="row">
+            <button class="btn-sm" onclick="applyArtianPreset('atk_max')">攻撃特化</button>
+            <button class="btn-sm" onclick="applyArtianPreset('balance')">バランス</button>
+          </div>
+        </div>
+        <div class="row" style="margin-bottom:8px;">
+          <label style="font-size:12.5px;flex:1;">武器種:
+            <select id="art-wtype" onchange="calcArtian()" style="width:100%;margin-top:3px;"></select>
+          </label>
+          <label style="font-size:12.5px;flex:1;">属性 / 状態異常:
+            <select id="art-elem" onchange="calcArtian()" style="width:100%;margin-top:3px;">
+              <option value="none">無属性</option>
+              <option value="fire">火属性</option>
+              <option value="water">水属性</option>
+              <option value="thunder">雷属性</option>
+              <option value="ice">氷属性</option>
+              <option value="dragon" selected>龍属性</option>
+              <option value="para">麻痺属性</option>
+              <option value="sleep">睡眠属性</option>
+              <option value="poison">毒属性</option>
+              <option value="blast">爆破属性</option>
+            </select>
+          </label>
+        </div>
+        <div id="art-parts-hint" style="font-size:12px;color:var(--muted);margin-bottom:10px;"></div>
+
+        <div class="section-label">生産ボーナス（レア8パーツ×3）</div>
+        <div class="row" style="margin-bottom:8px;">
+          <select id="art-p1" onchange="calcArtian()" style="flex:1;"><option value="atk">基礎攻撃力増強 (+5)</option><option value="aff">会心率増強 (+5%)</option></select>
+          <select id="art-p2" onchange="calcArtian()" style="flex:1;"><option value="atk">基礎攻撃力増強 (+5)</option><option value="aff">会心率増強 (+5%)</option></select>
+          <select id="art-p3" onchange="calcArtian()" style="flex:1;"><option value="atk">基礎攻撃力増強 (+5)</option><option value="aff">会心率増強 (+5%)</option></select>
+        </div>
+        <div class="row" style="margin-bottom:10px;">
+          <label style="font-size:12.5px;display:flex;align-items:center;gap:6px;cursor:pointer;">
+            <input type="checkbox" id="art-same3" checked onchange="calcArtian()" />
+            <span>同属性パーツ3つ揃え（属性増強ボーナス）</span>
+          </label>
+        </div>
+
+        <div class="section-label">巨戟アーティア強化（激化タイプ）</div>
+        <div class="row" style="margin-bottom:10px;">
+          <select id="art-gog-type" onchange="calcArtian()" style="width:100%;">
+            <option value="none">通常アーティア（未激化・復元はⅠのみ）</option>
+            <option value="atk">巨戟・攻撃激化タイプ（基礎攻撃+10 / 会心-15%）</option>
+            <option value="aff">巨戟・会心激化タイプ（基礎攻撃-10 / 会心+10%）</option>
+            <option value="elem" selected>巨戟・属性激化タイプ（会心-5% / 属性大幅UP）</option>
+          </select>
+        </div>
+
+        <div class="section-label">復元ボーナス（5枠・同種EXは最大2枠）</div>
+        <div id="art-restore-rows" class="skill-list" style="margin-bottom:10px;"></div>
+        <div id="art-ex-warn" class="warn-box hidden"></div>
+
+        <div class="section-label">期待値計算の前提（装備側スキル）</div>
+        <div class="row" style="margin-bottom:10px;">
+          <label style="font-size:12px;">装備会心(+%) <input type="number" id="art-ext-aff" value="75" min="0" max="100" style="width:64px;" oninput="calcArtian()" /></label>
+          <label style="font-size:12px;">超会心
+            <select id="art-cb" onchange="calcArtian()">
+              <option value="1.25">Lv0 (1.25)</option>
+              <option value="1.28">Lv1 (1.28)</option>
+              <option value="1.31">Lv2 (1.31)</option>
+              <option value="1.34" selected>Lv3 (1.34)</option>
+              <option value="1.37">Lv4 (1.37)</option>
+              <option value="1.40">Lv5 (1.40)</option>
+            </select>
+          </label>
+          <label style="font-size:12px;">斬れ味
+            <select id="art-sharp" onchange="calcArtian()">
+              <option value="1.32" selected>白 (1.32)</option>
+              <option value="1.20">青 (1.20)</option>
+              <option value="1.05">緑 (1.05)</option>
+            </select>
+          </label>
+        </div>
+        <button class="btn-primary" onclick="addArtianCompare()">この構成を比較リストに追加</button>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">計算結果（リアルタイム）</div>
+          <div id="art-result-panel"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">
+            <span>構成比較リスト</span>
+            <button class="btn-sm btn-danger" onclick="clearArtianCompare()">クリア</button>
+          </div>
+          <div id="art-compare-panel" style="overflow-x:auto;"></div>
+        </div>
+      </div>
+    </div>
+  </section>
 
   <!-- Owned Decorations View -->
   <section id="view-decos" class="hidden" style="max-width:960px;margin:20px auto;padding:0 20px;">
@@ -906,10 +1006,11 @@
     }
 
     function switchTab(tab) {
-      ["sim", "decos", "charms", "mysets"].forEach(t => {
+      ["sim", "artian", "decos", "charms", "mysets"].forEach(t => {
         document.getElementById("view-" + t).classList.toggle("hidden", t !== tab);
         document.getElementById("tab-" + t).classList.toggle("active", t === tab);
       });
+      if (tab === "artian") initArtianOnce();
       if (tab === "decos") renderDecosManager();
       if (tab === "mysets") renderMysets();
       if (tab === "charms") loadCustomCharms();
@@ -2160,6 +2261,234 @@
       showToast("護石を削除しました");
       await init();
       loadCustomCharms();
+    }
+
+    // ===== Artian / Gogmazios Artian Weapon Simulator =====
+    const ARTIAN_WEAPONS = [
+      { id: "gs",  name: "大剣",             bloat: 4.8, parts: "刃 + 刃 + 筒",   baseElem: 480, baseStatus: 250, same3: 30, gogElem: 50, elemSteps: [80, 90, 100, 110] },
+      { id: "ls",  name: "太刀",             bloat: 3.3, parts: "刃 + 筒 + 筒",   baseElem: 350, baseStatus: 180, same3: 30, gogElem: 40, elemSteps: [60, 70, 80, 90] },
+      { id: "sns", name: "片手剣",           bloat: 1.4, parts: "刃 + 筒 + 盤",   baseElem: 300, baseStatus: 150, same3: 30, gogElem: 30, elemSteps: [50, 60, 70, 80] },
+      { id: "db",  name: "双剣",             bloat: 1.4, parts: "刃 + 刃 + 盤",   baseElem: 230, baseStatus: 120, same3: 30, gogElem: 30, elemSteps: [40, 45, 50, 60] },
+      { id: "hm",  name: "ハンマー",         bloat: 5.2, parts: "盤 + 盤 + 筒",   baseElem: 350, baseStatus: 180, same3: 30, gogElem: 40, elemSteps: [60, 70, 80, 90] },
+      { id: "hh",  name: "狩猟笛",           bloat: 4.2, parts: "盤 + 装置 + 装置", baseElem: 350, baseStatus: 180, same3: 30, gogElem: 40, elemSteps: [60, 70, 80, 90] },
+      { id: "ln",  name: "ランス",           bloat: 2.3, parts: "刃 + 盤 + 盤",   baseElem: 350, baseStatus: 180, same3: 30, gogElem: 40, elemSteps: [60, 70, 80, 90] },
+      { id: "gl",  name: "ガンランス",       bloat: 2.3, parts: "盤 + 盤 + 装置", baseElem: 350, baseStatus: 180, same3: 30, gogElem: 40, elemSteps: [60, 70, 80, 90] },
+      { id: "sa",  name: "スラッシュアックス", bloat: 3.5, parts: "刃 + 刃 + 装置", baseElem: 300, baseStatus: 150, same3: 30, gogElem: 30, elemSteps: [50, 60, 70, 80] },
+      { id: "cb",  name: "チャージアックス", bloat: 3.6, parts: "刃 + 盤 + 装置", baseElem: 350, baseStatus: 180, same3: 30, gogElem: 40, elemSteps: [60, 70, 80, 90] },
+      { id: "ig",  name: "操虫棍",           bloat: 3.1, parts: "刃 + 筒 + 装置", baseElem: 300, baseStatus: 150, same3: 30, gogElem: 30, elemSteps: [50, 60, 70, 80] },
+      { id: "lbg", name: "ライトボウガン",   bloat: 1.3, parts: "筒 + 装置 + 装置", baseElem: 0, baseStatus: 0, same3: 0, gogElem: 0, elemSteps: [0, 0, 0, 0] },
+      { id: "hbg", name: "ヘビィボウガン",   bloat: 1.5, parts: "盤 + 筒 + 装置", baseElem: 0, baseStatus: 0, same3: 0, gogElem: 0, elemSteps: [0, 0, 0, 0] },
+      { id: "bow", name: "弓",               bloat: 1.2, parts: "筒 + 筒 + 装置", baseElem: 230, baseStatus: 120, same3: 30, gogElem: 30, elemSteps: [40, 45, 50, 60] },
+    ];
+    const ARTIAN_ATK_BONUS = [5, 6, 9, 12]; // I, II, III, EX
+    const ARTIAN_AFF_BONUS = [5, 6, 8, 10]; // I, II, III, EX
+    const ARTIAN_SHARP_BONUS = [30, 30, 30, 50];
+    const ARTIAN_ELEM_LABELS = { none: "無属性", fire: "火", water: "水", thunder: "雷", ice: "氷", dragon: "龍", para: "麻痺", sleep: "睡眠", poison: "毒", blast: "爆破" };
+    const ARTIAN_STATUS_SET = new Set(["para", "sleep", "poison", "blast"]);
+    let artianInited = false;
+    let artianCompareList = [];
+
+    function initArtianOnce() {
+      if (artianInited) { calcArtian(); return; }
+      artianInited = true;
+      const sel = document.getElementById("art-wtype");
+      sel.innerHTML = ARTIAN_WEAPONS.map(w => `<option value="${w.id}">${w.name}</option>`).join("");
+      const rows = document.getElementById("art-restore-rows");
+      const defaults = [
+        ["atk", 3], ["atk", 3], ["atk", 2], ["elem", 3], ["sharp", 3]
+      ];
+      rows.innerHTML = defaults.map(([kind, tier], i) => `
+        <div class="row" style="gap:6px;">
+          <span style="color:var(--muted);width:36px;font-size:12px;">枠${i + 1}</span>
+          <select id="art-rk-${i}" onchange="calcArtian()" style="flex:1;">
+            <option value="atk" ${kind === "atk" ? "selected" : ""}>基礎攻撃力強化</option>
+            <option value="aff" ${kind === "aff" ? "selected" : ""}>会心率強化</option>
+            <option value="elem" ${kind === "elem" ? "selected" : ""}>属性強化</option>
+            <option value="sharp" ${kind === "sharp" ? "selected" : ""}>斬れ味強化</option>
+            <option value="ammo">装填数強化</option>
+          </select>
+          <select id="art-rt-${i}" onchange="calcArtian()" style="width:82px;">
+            <option value="0" ${tier === 0 ? "selected" : ""}>Ⅰ</option>
+            <option value="1" ${tier === 1 ? "selected" : ""}>Ⅱ</option>
+            <option value="2" ${tier === 2 ? "selected" : ""}>Ⅲ</option>
+            <option value="3" ${tier === 3 ? "selected" : ""}>EX</option>
+          </select>
+        </div>
+      `).join("");
+      calcArtian();
+      renderArtianCompare();
+    }
+
+    function applyArtianPreset(preset) {
+      initArtianOnce();
+      document.getElementById("art-p1").value = "atk";
+      document.getElementById("art-p2").value = "atk";
+      document.getElementById("art-p3").value = "atk";
+      if (preset === "atk_max") {
+        document.getElementById("art-gog-type").value = "atk";
+        [["atk", 3], ["atk", 3], ["atk", 2], ["atk", 2], ["sharp", 3]].forEach(([k, t], i) => {
+          document.getElementById(`art-rk-${i}`).value = k;
+          document.getElementById(`art-rt-${i}`).value = t;
+        });
+      } else {
+        document.getElementById("art-gog-type").value = "elem";
+        [["atk", 3], ["atk", 2], ["atk", 2], ["elem", 3], ["aff", 1]].forEach(([k, t], i) => {
+          document.getElementById(`art-rk-${i}`).value = k;
+          document.getElementById(`art-rt-${i}`).value = t;
+        });
+      }
+      calcArtian();
+    }
+
+    function computeArtianState() {
+      const wid = document.getElementById("art-wtype").value;
+      const w = ARTIAN_WEAPONS.find(x => x.id === wid) || ARTIAN_WEAPONS[0];
+      const elemKey = document.getElementById("art-elem").value;
+      const same3 = document.getElementById("art-same3").checked;
+      const gog = document.getElementById("art-gog-type").value;
+
+      let raw = 190;
+      let aff = 5;
+      let elem = 0;
+      if (elemKey !== "none") {
+        elem = ARTIAN_STATUS_SET.has(elemKey) ? w.baseStatus : w.baseElem;
+        if (same3 && elem > 0) elem += w.same3;
+      }
+
+      ["art-p1", "art-p2", "art-p3"].forEach(id => {
+        const v = document.getElementById(id).value;
+        if (v === "atk") raw += 5;
+        else aff += 5;
+      });
+
+      if (gog === "atk") { raw += 10; aff -= 15; }
+      else if (gog === "aff") { raw -= 10; aff += 10; }
+      else if (gog === "elem") { aff -= 5; if (elem > 0) elem += w.gogElem; }
+
+      let sharpAdd = 0;
+      let ammoAdd = 0;
+      const exCounts = {};
+      const restoreSummary = [];
+      const tierLabels = ["Ⅰ", "Ⅱ", "Ⅲ", "EX"];
+      const kindLabels = { atk: "攻", aff: "会", elem: "属", sharp: "斬", ammo: "装" };
+
+      for (let i = 0; i < 5; i++) {
+        const k = document.getElementById(`art-rk-${i}`).value;
+        const rawT = Number(document.getElementById(`art-rt-${i}`).value);
+        const t = gog === "none" ? 0 : rawT;
+        if (t === 3) exCounts[k] = (exCounts[k] || 0) + 1;
+        restoreSummary.push(`${kindLabels[k]}${tierLabels[t]}`);
+        if (k === "atk") raw += ARTIAN_ATK_BONUS[t];
+        else if (k === "aff") aff += ARTIAN_AFF_BONUS[t];
+        else if (k === "elem" && elem > 0) elem += w.elemSteps[t];
+        else if (k === "sharp") sharpAdd += ARTIAN_SHARP_BONUS[t];
+        else if (k === "ammo") ammoAdd += (t === 3 ? 2 : 1);
+      }
+
+      const exViolations = Object.entries(exCounts).filter(([, c]) => c > 2).map(([k]) => kindLabels[k]);
+      const bloated = Math.round(raw * w.bloat);
+      const extAff = Number(document.getElementById("art-ext-aff").value || 0);
+      const cbMult = Number(document.getElementById("art-cb").value || 1.25);
+      const sharpMult = Number(document.getElementById("art-sharp").value || 1.32);
+      const effAff = Math.max(-100, Math.min(100, aff + extAff));
+      const critFactor = effAff >= 0
+        ? (1 + (effAff / 100) * (cbMult - 1))
+        : (1 + (effAff / 100) * 0.25);
+      const efr = raw * critFactor * sharpMult;
+
+      return {
+        weapon: w,
+        elemKey,
+        elemLabel: ARTIAN_ELEM_LABELS[elemKey],
+        gog,
+        raw,
+        bloated,
+        aff,
+        effAff,
+        elem,
+        sharpAdd,
+        ammoAdd,
+        efr: Math.round(efr * 10) / 10,
+        restoreText: restoreSummary.join(" / "),
+        exViolations,
+      };
+    }
+
+    function calcArtian() {
+      if (!artianInited) return;
+      const st = computeArtianState();
+      document.getElementById("art-parts-hint").textContent =
+        `必要パーツ: ${st.weapon.parts} （武器係数 ×${st.weapon.bloat}）`;
+      const warn = document.getElementById("art-ex-warn");
+      if (st.exViolations.length) {
+        warn.textContent = `注意: 同じ復元ボーナスのEXは最大2枠までです（超過: ${st.exViolations.join(", ")}）`;
+        warn.classList.remove("hidden");
+      } else {
+        warn.classList.add("hidden");
+      }
+      const gogLabel = { none: "通常アーティア", atk: "巨戟・攻撃激化", aff: "巨戟・会心激化", elem: "巨戟・属性激化" }[st.gog];
+      document.getElementById("art-result-panel").innerHTML = `
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-bottom:10px;">
+          <div class="skill-item" style="flex-direction:column;align-items:flex-start;">
+            <span class="sub">表示攻撃力 (基礎)</span>
+            <strong style="font-size:20px;color:var(--accent);">${st.bloated} <span style="font-size:13px;color:var(--muted);">(${st.raw})</span></strong>
+          </div>
+          <div class="skill-item" style="flex-direction:column;align-items:flex-start;">
+            <span class="sub">武器会心 (装備込み)</span>
+            <strong style="font-size:20px;color:${st.aff < 0 ? "var(--red)" : "var(--blue)"};">${st.aff >= 0 ? "+" : ""}${st.aff}% <span style="font-size:13px;color:var(--muted);">(${st.effAff}%)</span></strong>
+          </div>
+          <div class="skill-item" style="flex-direction:column;align-items:flex-start;">
+            <span class="sub">${st.elemLabel}</span>
+            <strong style="font-size:20px;color:var(--purple);">${st.elem > 0 ? st.elem : "—"}</strong>
+          </div>
+          <div class="skill-item" style="flex-direction:column;align-items:flex-start;border-color:var(--green);">
+            <span class="sub">物理期待値 (EFR)</span>
+            <strong style="font-size:20px;color:var(--green);">${st.efr}</strong>
+          </div>
+        </div>
+        <div style="font-size:12.5px;color:var(--muted);">
+          種別: <strong>${st.weapon.name}</strong> / ${gogLabel} / 復元: ${st.restoreText}
+          ${st.sharpAdd ? ` / 斬れ味延長: +${st.sharpAdd}` : ""}
+          ${st.ammoAdd ? ` / 装填数: +${st.ammoAdd}` : ""}
+        </div>
+      `;
+    }
+
+    function addArtianCompare() {
+      const st = computeArtianState();
+      artianCompareList.push(st);
+      renderArtianCompare();
+      showToast("比較リストに追加しました");
+    }
+
+    function clearArtianCompare() {
+      artianCompareList = [];
+      renderArtianCompare();
+    }
+
+    function renderArtianCompare() {
+      const panel = document.getElementById("art-compare-panel");
+      if (!artianCompareList.length) {
+        panel.innerHTML = `<div style="color:var(--muted);font-size:12.5px;">左の「この構成を比較リストに追加」で複数案を並べて比較できます。</div>`;
+        return;
+      }
+      const gogShort = { none: "通常", atk: "攻撃激化", aff: "会心激化", elem: "属性激化" };
+      const bestEfr = Math.max(...artianCompareList.map(x => x.efr));
+      panel.innerHTML = `<table class="armor-table">
+        <tr style="color:var(--muted);font-size:12px;">
+          <td>#</td><td>武器 / 激化</td><td>復元5枠</td><td>表示(基礎)</td><td>会心(実効)</td><td>属性</td><td>物理期待値</td><td></td>
+        </tr>
+        ${artianCompareList.map((x, i) => `<tr>
+          <td>${i + 1}</td>
+          <td>${x.weapon.name} / ${gogShort[x.gog]}</td>
+          <td style="font-size:12px;color:var(--muted);">${x.restoreText}</td>
+          <td><strong>${x.bloated}</strong> (${x.raw})</td>
+          <td>${x.aff}% (${x.effAff}%)</td>
+          <td>${x.elem > 0 ? `${x.elemLabel}${x.elem}` : "—"}</td>
+          <td style="font-weight:700;color:${x.efr === bestEfr ? "var(--green)" : "var(--text)"};">${x.efr}</td>
+          <td><button class="btn-sm btn-danger" onclick="artianCompareList.splice(${i},1);renderArtianCompare()">×</button></td>
+        </tr>`).join("")}
+      </table>`;
     }
 
     init();
