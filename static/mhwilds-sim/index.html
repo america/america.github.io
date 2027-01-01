@@ -828,6 +828,10 @@
         <label style="font-size:12.5px;">横並び転記先の列:
           <select id="art-ocr-target-col"></select>
         </label>
+        <label style="font-size:12.5px;display:flex;align-items:center;gap:5px;cursor:pointer;">
+          <input type="checkbox" id="art-ocr-auto-matrix" checked />
+          <span style="color:var(--green);font-weight:700;">解析後に自動で横並びシートへ転記</span>
+        </label>
       </div>
 
       <div id="art-ocr-drop" onclick="document.getElementById('art-ocr-files').click()"
@@ -3138,15 +3142,18 @@
       const series = bestDictMatch(lines, artianSeriesOpts, 0.65);
       const group = bestDictMatch(lines, artianGroupOpts, 0.65);
 
-      // Restore bonuses (lines after 復元ボーナス, or matching 強化)
-      const restoreSection = norm.includes("復元ボーナス") ? norm.split("復元ボーナス").slice(1).join("\n") : norm;
+      // Restore bonuses (lines after 復元ボーナス / 発動スキル, excluding 生産ボーナス「増強」)
+      let restoreSection = norm;
+      if (/復元/.test(norm)) restoreSection = norm.split(/復元ボーナス|復元/).slice(1).join("\n");
+      else if (/発動スキル/.test(norm)) restoreSection = norm.split(/発動スキル/).slice(1).join("\n");
       const rLines = restoreSection.split("\n").map(l => l.trim()).filter(Boolean);
       const restores = [];
       for (const l of rLines) {
         if (restores.length >= 5) break;
         const c = l.replace(/\s+/g, "");
+        if (/増強/.test(c)) continue;
         let kind = "";
-        if (/基礎攻撃|攻撃力強化/.test(c)) kind = "攻";
+        if (/基礎攻撃力強化|攻撃力強化/.test(c)) kind = "攻";
         else if (/会心率強化|会心強化/.test(c)) kind = "会";
         else if (/属性強化/.test(c)) kind = "属";
         else if (/斬れ味|切れ味/.test(c)) kind = "斬";
@@ -3184,17 +3191,27 @@
       const cropMode = document.getElementById("art-ocr-crop").value;
       try {
         const worker = await getOcrWorker((msg) => { statusEl.textContent = msg; });
+        const newlyParsed = [];
         for (let i = 0; i < files.length; i++) {
           const f = files[i];
           statusEl.textContent = `解析中 (${i + 1}/${files.length}): ${f.name || "貼り付け画像"}`;
           const canvas = await preprocessOcrImage(f, cropMode);
           const { data } = await worker.recognize(canvas);
           const parsed = parseArtianOcrText(data && data.text ? data.text : "");
-          artianOcrResults.push(Object.assign({ file: f.name || `paste_${artianOcrResults.length + 1}.png` }, parsed));
+          const rec = Object.assign({ file: f.name || `paste_${artianOcrResults.length + 1}.png` }, parsed);
+          artianOcrResults.push(rec);
+          newlyParsed.push(rec);
           renderOcrResults();
         }
-        statusEl.textContent = `完了: ${files.length}枚のスクショを解析しました（合計 ${artianOcrResults.length}件）`;
-        showToast(`${files.length}枚のスクショを解析しました`);
+        const autoMatrix = document.getElementById("art-ocr-auto-matrix");
+        if (autoMatrix && autoMatrix.checked && newlyParsed.length) {
+          appendOcrItemsToMatrix(newlyParsed);
+          statusEl.textContent = `完了: ${files.length}枚を解析し、横並びシートへ自動転記しました（合計 ${artianOcrResults.length}件）`;
+          showToast(`${files.length}枚を解析＆横並びシートへ自動転記しました`);
+        } else {
+          statusEl.textContent = `完了: ${files.length}枚のスクショを解析しました（合計 ${artianOcrResults.length}件）`;
+          showToast(`${files.length}枚のスクショを解析しました`);
+        }
       } catch (e) {
         statusEl.textContent = `エラー: ${e.message || e}`;
       }
@@ -3252,15 +3269,13 @@
       showToast(`CSVをダウンロードしました（${artianOcrResults.length}件）`);
     }
 
-    function sendOcrToMatrix() {
-      if (!artianOcrResults.length) { showToast("転記する解析結果がありません"); return; }
+    function appendOcrItemsToMatrix(items) {
       const colId = document.getElementById("art-ocr-target-col").value;
-      if (!colId || !artianMatrix) return;
+      if (!colId || !artianMatrix || !items.length) return;
       snapshotArtianMatrix();
-      // Find first empty row for this column
       let startRow = artianMatrix.rows.findIndex(r => !r.cells || !r.cells[colId] || (!r.cells[colId].s && !r.cells[colId].g));
       if (startRow < 0) startRow = artianMatrix.rows.length;
-      artianOcrResults.forEach((r, i) => {
+      items.forEach((r, i) => {
         const ri = startRow + i;
         while (artianMatrix.rows.length <= ri) artianMatrix.rows.push({ cells: {} });
         if (!artianMatrix.rows[ri].cells) artianMatrix.rows[ri].cells = {};
@@ -3273,6 +3288,11 @@
       saveArtianMatrix();
       switchArtianTableMode("matrix");
       renderArtianMatrix();
+    }
+
+    function sendOcrToMatrix() {
+      if (!artianOcrResults.length) { showToast("転記する解析結果がありません"); return; }
+      appendOcrItemsToMatrix(artianOcrResults);
       showToast(`${artianOcrResults.length}件を横並び比較シートへ転記しました`);
       document.getElementById("art-table-card").scrollIntoView({ behavior: "smooth", block: "start" });
     }
