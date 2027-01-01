@@ -641,6 +641,26 @@
 
   <!-- Mysets View -->
   <section id="view-mysets" class="hidden" style="max-width:1000px;margin:20px auto;padding:0 20px;">
+    <div class="card">
+      <div class="card-title">
+        <span>マイセット・データの移行（エクスポート / インポート）</span>
+        <div class="row">
+          <button class="btn-sm" style="border-color:var(--accent);color:var(--accent);" onclick="exportBackupFile()">JSONファイル書き出し</button>
+          <button class="btn-sm" onclick="copyBackupJson()">JSONコピー</button>
+          <button class="btn-sm" style="border-color:var(--green);color:var(--green);" onclick="document.getElementById('import-file-input').click()">JSONファイル読込</button>
+          <button class="btn-sm" onclick="togglePasteImport()">JSON貼り付け読込</button>
+          <input type="file" id="import-file-input" accept=".json,application/json" class="hidden" onchange="importBackupFile(this)" />
+        </div>
+      </div>
+      <div style="font-size:12px;color:var(--muted);">マイセット・手持ち護石・所持装飾品・検索条件をまとめて別URL（ローカル ⇄ Web版）へ移行できます。</div>
+      <div id="paste-import-box" class="hidden" style="margin-top:10px;">
+        <textarea id="paste-import-text" rows="4" placeholder="ここにコピーしたJSONを貼り付けてください" style="width:100%;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:8px;font-family:monospace;font-size:12px;"></textarea>
+        <div class="row" style="margin-top:6px;">
+          <button class="btn-sm" style="border-color:var(--green);color:var(--green);font-weight:700;" onclick="importBackupFromText()">インポート実行</button>
+          <button class="btn-sm" onclick="togglePasteImport()">閉じる</button>
+        </div>
+      </div>
+    </div>
     <div id="mysets-area"></div>
   </section>
 
@@ -2001,6 +2021,93 @@
         return;
       }
       area.innerHTML = list.map((r, i) => buildCardHtml(r, i, true)).join("");
+    }
+
+    async function collectBackupPayload() {
+      return {
+        version: 1,
+        exported_at: new Date().toISOString(),
+        mysets: getMysets(),
+        state: buildStateSnapshot(),
+        custom_charms: getStoredCustomCharms(),
+        owned_decos: ownedDecos || {},
+      };
+    }
+
+    async function exportBackupFile() {
+      const data = await collectBackupPayload();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "mhwilds-sim-backup.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`バックアップを書き出しました（マイセット ${data.mysets.length}件）`);
+    }
+
+    async function copyBackupJson() {
+      const data = await collectBackupPayload();
+      await navigator.clipboard.writeText(JSON.stringify(data));
+      showToast(`JSONをコピーしました（マイセット ${data.mysets.length}件）`);
+    }
+
+    function togglePasteImport() {
+      document.getElementById("paste-import-box").classList.toggle("hidden");
+    }
+
+    async function applyBackupPayload(rawText) {
+      let parsed;
+      try {
+        parsed = JSON.parse(rawText);
+      } catch (e) {
+        showToast("JSONの形式が正しくありません");
+        return;
+      }
+      const incomingMysets = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.mysets) ? parsed.mysets : []);
+      if (incomingMysets.length) {
+        const existing = getMysets();
+        const existingLabels = new Set(existing.map(x => x._label || ""));
+        const added = incomingMysets.filter(x => !x._label || !existingLabels.has(x._label));
+        const merged = [...added, ...existing];
+        localStorage.setItem("mhwilds_mysets", JSON.stringify(merged));
+        updateMysetCount();
+        renderMysets();
+      }
+      if (!Array.isArray(parsed) && parsed.owned_decos && typeof parsed.owned_decos === "object") {
+        ownedDecos = Object.assign({}, ownedDecos, parsed.owned_decos);
+        setStoredOwnedDecos(ownedDecos);
+        updateOwnedDecoCount();
+      }
+      if (!Array.isArray(parsed) && Array.isArray(parsed.custom_charms) && parsed.custom_charms.length) {
+        const existing = getStoredCustomCharms();
+        const byName = new Map(existing.map(c => [c.name, c]));
+        parsed.custom_charms.forEach(c => {
+          byName.set(c.name, Object.assign({ rarity: 8, armor_slots: [0, 0, 0], weapon_slots: [0, 0, 0], is_custom: true }, c));
+        });
+        setStoredCustomCharms(Array.from(byName.values()));
+        await init();
+      }
+      showToast(`インポート完了（マイセット ${incomingMysets.length}件）`);
+    }
+
+    function importBackupFile(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        await applyBackupPayload(String(reader.result || ""));
+        input.value = "";
+      };
+      reader.readAsText(file, "utf-8");
+    }
+
+    async function importBackupFromText() {
+      const txt = document.getElementById("paste-import-text").value.trim();
+      if (!txt) return;
+      await applyBackupPayload(txt);
+      document.getElementById("paste-import-text").value = "";
+      document.getElementById("paste-import-box").classList.add("hidden");
     }
 
     async function loadCustomCharms() {
