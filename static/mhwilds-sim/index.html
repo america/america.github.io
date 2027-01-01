@@ -696,14 +696,43 @@
       <div class="card-title">
         <span>厳選テーブルメモ（セーブ＆ロード記録・自動保存）</span>
         <div class="row">
+          <button class="btn-sm" id="art-mode-matrix-btn" onclick="switchArtianTableMode('matrix')" style="border-color:var(--accent);color:var(--accent);">横並び比較シート（巨戟スキル）</button>
+          <button class="btn-sm" id="art-mode-single-btn" onclick="switchArtianTableMode('single')">単体テーブル（復元 / スキル）</button>
+        </div>
+      </div>
+
+      <!-- Matrix View (Multi-weapon side-by-side for Gogmazios skill rerolling) -->
+      <div id="art-tbl-matrix-wrap">
+        <div class="row" style="justify-content:space-between;margin-bottom:8px;">
+          <div style="font-size:12px;color:var(--muted);">
+            武器×属性を横に並べ、各回（#1, #2...）で一番当たりが出る武器に「★」を付けて比較できます。
+          </div>
+          <div class="row">
+            <button class="btn-sm" style="border-color:var(--blue);color:#8cc4ff;" onclick="addArtianMatrixCol()">+ 武器列を追加</button>
+            <button class="btn-sm" onclick="addArtianMatrixRows(1)">+ 1行</button>
+            <button class="btn-sm" onclick="addArtianMatrixRows(5)">+ 5行</button>
+            <button class="btn-sm" style="border-color:var(--accent);color:var(--accent);" onclick="consumeArtianMatrixRows(1)">先頭(#1)消費</button>
+            <button class="btn-sm" id="art-mx-undo-btn" onclick="undoArtianMatrix()" disabled>元に戻す</button>
+            <button class="btn-sm" onclick="copyArtianMatrixText()">コピー</button>
+            <button class="btn-sm btn-danger" onclick="clearArtianMatrix()">クリア</button>
+          </div>
+        </div>
+        <div id="art-mx-guide" style="margin-bottom:10px;"></div>
+        <div id="art-mx-table" style="overflow-x:auto;"></div>
+      </div>
+
+      <!-- Single Table View -->
+      <div id="art-tbl-single-wrap" class="hidden">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px;">
+        <div style="font-size:12px;color:var(--muted);">
+          ※ゲーム内の乱数を外部から先読みすることはできません。セーブ後にダミー作成で出た結果を順番に記録し、ロード後の消費回数管理に使います。
+        </div>
+        <div class="row">
           <button class="btn-sm" style="border-color:var(--accent);color:var(--accent);" onclick="consumeArtianRows(1)">先頭を1回消費</button>
           <button class="btn-sm" id="art-tbl-undo-btn" onclick="undoArtianTable()" disabled>元に戻す</button>
           <button class="btn-sm" onclick="copyArtianTableText()">テキストコピー</button>
           <button class="btn-sm btn-danger" onclick="clearArtianTable()">このテーブルをクリア</button>
         </div>
-      </div>
-      <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">
-        ※ゲーム内の乱数を外部から先読みすることはできません。セーブ後にダミー作成で出た結果を順番に記録し、ロード後の消費回数管理に使います。
       </div>
 
       <div class="row" style="margin-bottom:10px;">
@@ -770,6 +799,7 @@
       </div>
 
       <div id="art-tbl-list" style="overflow-x:auto;"></div>
+      </div>
     </div>
   </section>
 
@@ -2631,6 +2661,264 @@
       }
       setArtianQuickTier(3);
       onArtianTableSelectorChange();
+      initArtianMatrixOnce();
+    }
+
+    function switchArtianTableMode(mode) {
+      const isMatrix = mode === "matrix";
+      document.getElementById("art-tbl-matrix-wrap").classList.toggle("hidden", !isMatrix);
+      document.getElementById("art-tbl-single-wrap").classList.toggle("hidden", isMatrix);
+      const mBtn = document.getElementById("art-mode-matrix-btn");
+      const sBtn = document.getElementById("art-mode-single-btn");
+      mBtn.style.borderColor = isMatrix ? "var(--accent)" : "";
+      mBtn.style.color = isMatrix ? "var(--accent)" : "";
+      sBtn.style.borderColor = !isMatrix ? "var(--accent)" : "";
+      sBtn.style.color = !isMatrix ? "var(--accent)" : "";
+      if (isMatrix) renderArtianMatrix();
+    }
+
+    // ===== Artian Multi-Column Matrix (Gogmazios Skill Reroll Sheet) =====
+    const ARTIAN_MATRIX_KEY = "mhwilds_artian_matrix_v1";
+    let artianMatrix = null;
+    let artianMatrixUndo = null;
+    let artianSeriesOpts = [];
+    let artianGroupOpts = [];
+
+    function defaultArtianMatrix() {
+      const cols = [
+        { id: "c1", wtype: "gs", elem: "dragon" },
+        { id: "c2", wtype: "gs", elem: "para" },
+        { id: "c3", wtype: "cb", elem: "para" },
+        { id: "c4", wtype: "gs", elem: "fire" },
+      ];
+      const rows = Array.from({ length: 5 }, () => ({ cells: {} }));
+      return { cols, rows };
+    }
+
+    function loadArtianMatrix() {
+      try {
+        const raw = localStorage.getItem(ARTIAN_MATRIX_KEY);
+        const parsed = raw ? JSON.parse(raw) : null;
+        if (parsed && Array.isArray(parsed.cols) && Array.isArray(parsed.rows) && parsed.cols.length) {
+          artianMatrix = parsed;
+          return;
+        }
+      } catch {}
+      artianMatrix = defaultArtianMatrix();
+    }
+
+    function saveArtianMatrix() {
+      try { localStorage.setItem(ARTIAN_MATRIX_KEY, JSON.stringify(artianMatrix)); } catch {}
+    }
+
+    function snapshotArtianMatrix() {
+      artianMatrixUndo = JSON.parse(JSON.stringify(artianMatrix));
+    }
+
+    function initArtianMatrixOnce() {
+      loadArtianMatrix();
+      if (META && Array.isArray(META.skills)) {
+        artianSeriesOpts = META.skills.filter(s => s.category === "シリーズスキル").map(s => s.name);
+        artianGroupOpts = META.skills.filter(s => s.category === "グループスキル").map(s => s.name);
+      }
+      renderArtianMatrix();
+    }
+
+    function addArtianMatrixCol() {
+      snapshotArtianMatrix();
+      const id = "c" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+      artianMatrix.cols.push({ id, wtype: "gs", elem: "dragon" });
+      saveArtianMatrix();
+      renderArtianMatrix();
+    }
+
+    function removeArtianMatrixCol(colIdx) {
+      if (artianMatrix.cols.length <= 1) {
+        showToast("列は最低1つ必要です");
+        return;
+      }
+      snapshotArtianMatrix();
+      const colId = artianMatrix.cols[colIdx].id;
+      artianMatrix.cols.splice(colIdx, 1);
+      artianMatrix.rows.forEach(r => { if (r.cells) delete r.cells[colId]; });
+      saveArtianMatrix();
+      renderArtianMatrix();
+    }
+
+    function updateArtianMatrixCol(colIdx, field, val) {
+      snapshotArtianMatrix();
+      artianMatrix.cols[colIdx][field] = val;
+      saveArtianMatrix();
+      renderArtianMatrix();
+    }
+
+    function addArtianMatrixRows(n) {
+      snapshotArtianMatrix();
+      for (let i = 0; i < n; i++) artianMatrix.rows.push({ cells: {} });
+      saveArtianMatrix();
+      renderArtianMatrix();
+    }
+
+    function updateArtianMatrixCell(rowIdx, colId, field, val) {
+      snapshotArtianMatrix();
+      const row = artianMatrix.rows[rowIdx];
+      if (!row.cells) row.cells = {};
+      if (!row.cells[colId]) row.cells[colId] = { s: "", g: "", pick: false };
+      row.cells[colId][field] = val;
+      saveArtianMatrix();
+      renderArtianMatrix();
+    }
+
+    function consumeArtianMatrixRows(count) {
+      if (!artianMatrix.rows.length) return;
+      snapshotArtianMatrix();
+      const n = Math.min(count, artianMatrix.rows.length);
+      artianMatrix.rows.splice(0, n);
+      if (artianMatrix.rows.length === 0) artianMatrix.rows.push({ cells: {} });
+      saveArtianMatrix();
+      renderArtianMatrix();
+      showToast(`先頭から ${n} 行を消費しました`);
+    }
+
+    function undoArtianMatrix() {
+      if (!artianMatrixUndo) return;
+      artianMatrix = artianMatrixUndo;
+      artianMatrixUndo = null;
+      saveArtianMatrix();
+      renderArtianMatrix();
+      showToast("直前の操作を取り消しました");
+    }
+
+    function clearArtianMatrix() {
+      snapshotArtianMatrix();
+      artianMatrix.rows = Array.from({ length: 5 }, () => ({ cells: {} }));
+      saveArtianMatrix();
+      renderArtianMatrix();
+      showToast("シートの行をクリアしました（「元に戻す」で復元可）");
+    }
+
+    async function copyArtianMatrixText() {
+      const wName = (id) => (ARTIAN_WEAPONS.find(x => x.id === id) || {}).name || id;
+      const lines = ["[巨戟スキル付与テーブル・横並びシート]"];
+      artianMatrix.rows.forEach((row, rIdx) => {
+        const parts = [];
+        artianMatrix.cols.forEach(c => {
+          const cell = (row.cells && row.cells[c.id]) || {};
+          if (cell.s || cell.g || cell.pick) {
+            parts.push(`${cell.pick ? "★" : ""}${wName(c.wtype)}(${ARTIAN_ELEM_LABELS[c.elem] || c.elem}): ${[cell.s, cell.g].filter(Boolean).join("+")}`);
+          }
+        });
+        if (parts.length) lines.push(`#${rIdx + 1}: ${parts.join(" | ")}`);
+      });
+      await navigator.clipboard.writeText(lines.join("\n"));
+      showToast("横並びシートをコピーしました");
+    }
+
+    function renderArtianMatrix() {
+      if (!artianMatrix) return;
+      const undoBtn = document.getElementById("art-mx-undo-btn");
+      if (undoBtn) undoBtn.disabled = !artianMatrixUndo;
+
+      const wName = (id) => (ARTIAN_WEAPONS.find(x => x.id === id) || {}).name || id;
+      const elemEntries = Object.entries(ARTIAN_ELEM_LABELS);
+
+      // Build pick route guide
+      const picks = [];
+      artianMatrix.rows.forEach((row, rIdx) => {
+        artianMatrix.cols.forEach(c => {
+          const cell = (row.cells && row.cells[c.id]) || {};
+          if (cell.pick) {
+            picks.push({
+              roll: rIdx + 1,
+              label: `${wName(c.wtype)}(${ARTIAN_ELEM_LABELS[c.elem] || c.elem})`,
+              skills: [cell.s, cell.g].filter(Boolean).join(" / "),
+            });
+          }
+        });
+      });
+
+      const guide = document.getElementById("art-mx-guide");
+      if (picks.length) {
+        const first = picks[0];
+        const routeHtml = picks.map(p =>
+          `<span class="badge req">#${p.roll} ${escArt(p.label)}${p.skills ? ` [${escArt(p.skills)}]` : ""}</span>`
+        ).join(" → ");
+        guide.innerHTML = `<div style="background:rgba(76,195,138,0.12);border:1px solid var(--green);border-radius:8px;padding:8px 12px;">
+          <div class="row" style="justify-content:space-between;margin-bottom:4px;">
+            <strong style="color:var(--green);font-size:13px;">次の採用: #${first.roll}回目 ${escArt(first.label)}（手前 ${first.roll - 1} 回は他武器で消費）</strong>
+            <button class="btn-sm" style="border-color:var(--green);color:var(--green);" onclick="consumeArtianMatrixRows(${first.roll})">#${first.roll}まで一括消費</button>
+          </div>
+          <div style="font-size:12px;">${routeHtml}</div>
+        </div>`;
+      } else {
+        guide.innerHTML = `<div style="font-size:12px;color:var(--muted);">採用したいセルの「★」にチェックを入れると、何回目でどの武器を回すかのルートをここに表示します。</div>`;
+      }
+
+      const seriesOptionsHtml = (selected) =>
+        `<option value="">— シリーズ —</option>` +
+        artianSeriesOpts.map(n => `<option value="${escArt(n)}" ${n === selected ? "selected" : ""}>${escArt(n)}</option>`).join("");
+      const groupOptionsHtml = (selected) =>
+        `<option value="">— グループ —</option>` +
+        artianGroupOpts.map(n => `<option value="${escArt(n)}" ${n === selected ? "selected" : ""}>${escArt(n)}</option>`).join("");
+
+      const headerCols = artianMatrix.cols.map((c, ci) => `
+        <th style="min-width:195px;padding:6px;border:1px solid var(--border);background:var(--panel);vertical-align:top;">
+          <div class="row" style="gap:4px;margin-bottom:4px;">
+            <select style="flex:1;padding:3px 4px;font-size:12px;" onchange="updateArtianMatrixCol(${ci},'wtype',this.value)">
+              ${ARTIAN_WEAPONS.map(w => `<option value="${w.id}" ${w.id === c.wtype ? "selected" : ""}>${w.name}</option>`).join("")}
+            </select>
+            <button class="btn-sm btn-danger" style="padding:2px 6px;" title="この列を削除" onclick="removeArtianMatrixCol(${ci})">×</button>
+          </div>
+          <select style="width:100%;padding:3px 4px;font-size:12px;" onchange="updateArtianMatrixCol(${ci},'elem',this.value)">
+            ${elemEntries.map(([k, lbl]) => `<option value="${k}" ${k === c.elem ? "selected" : ""}>${lbl}</option>`).join("")}
+          </select>
+        </th>
+      `).join("");
+
+      const bodyRows = artianMatrix.rows.map((row, ri) => {
+        const tds = artianMatrix.cols.map(c => {
+          const cell = (row.cells && row.cells[c.id]) || { s: "", g: "", pick: false };
+          const isNushi = cell.g === "ヌシの魂";
+          const bg = cell.pick
+            ? "background:rgba(240,180,41,0.16);border-color:var(--accent);"
+            : (isNushi ? "background:rgba(88,166,255,0.08);" : "");
+          return `<td style="padding:5px;border:1px solid var(--border);vertical-align:top;${bg}">
+            <div style="display:flex;gap:4px;align-items:center;">
+              <div style="flex:1;display:flex;flex-direction:column;gap:3px;">
+                <select style="width:100%;padding:3px 4px;font-size:11.5px;${cell.s ? "border-color:rgba(240,180,41,0.45);" : ""}" onchange="updateArtianMatrixCell(${ri},'${c.id}','s',this.value)">
+                  ${seriesOptionsHtml(cell.s)}
+                </select>
+                <select style="width:100%;padding:3px 4px;font-size:11.5px;${isNushi ? "border-color:var(--blue);color:#8cc4ff;font-weight:700;" : ""}" onchange="updateArtianMatrixCell(${ri},'${c.id}','g',this.value)">
+                  ${groupOptionsHtml(cell.g)}
+                </select>
+              </div>
+              <label title="この回でこの武器を採用" style="display:flex;flex-direction:column;align-items:center;cursor:pointer;font-size:11px;color:${cell.pick ? "var(--accent)" : "var(--muted)"};">
+                <input type="checkbox" ${cell.pick ? "checked" : ""} onchange="updateArtianMatrixCell(${ri},'${c.id}','pick',this.checked)" />
+                <span>★</span>
+              </label>
+            </div>
+          </td>`;
+        }).join("");
+        return `<tr>
+          <td style="padding:6px;border:1px solid var(--border);text-align:center;background:var(--panel);white-space:nowrap;">
+            <div style="font-weight:700;font-size:13px;">#${ri + 1}</div>
+            <button class="btn-sm" style="margin-top:4px;padding:1px 5px;font-size:10.5px;" title="#1〜#${ri + 1}を消費" onclick="consumeArtianMatrixRows(${ri + 1})">消費</button>
+          </td>
+          ${tds}
+        </tr>`;
+      }).join("");
+
+      document.getElementById("art-mx-table").innerHTML = `
+        <table style="border-collapse:collapse;width:100%;">
+          <thead>
+            <tr>
+              <th style="width:54px;padding:6px;border:1px solid var(--border);background:var(--panel);font-size:12px;color:var(--muted);">回数</th>
+              ${headerCols}
+            </tr>
+          </thead>
+          <tbody>${bodyRows}</tbody>
+        </table>
+      `;
     }
 
     function onArtianTableSelectorChange() {
@@ -2724,6 +3012,7 @@
 
     function recordCalcToArtianTable() {
       initArtianOnce();
+      switchArtianTableMode("single");
       const st = computeArtianState();
       document.getElementById("art-tbl-wtype").value = st.weapon.id;
       const targetKind = st.gog === "none"
