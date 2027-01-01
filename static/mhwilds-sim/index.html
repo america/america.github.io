@@ -820,7 +820,8 @@
       <div class="row" style="margin-bottom:10px;gap:10px;">
         <label style="font-size:12.5px;">切り抜きモード:
           <select id="art-ocr-crop">
-            <option value="full169" selected>16:9全画面（右側の装備詳細パネルを自動切抜）</option>
+            <option value="result_after" selected>復元・スキル再付与の結果画面（右端の変更後パネル）</option>
+            <option value="full169">強化リスト画面（右から2番目の装備詳細パネル）</option>
             <option value="whole">画像全体（トリミング済みスクショ用）</option>
           </select>
         </label>
@@ -3042,8 +3043,14 @@
             const w = img.naturalWidth;
             const h = img.naturalHeight;
             let sx = 0, sy = 0, sw = w, sh = h;
-            if (cropMode === "full169" && w / h >= 1.55) {
-              // MHWilds 装備詳細パネル (x: 58%-82%, y: 8%-86%)
+            if (cropMode === "result_after" && w / h >= 1.55) {
+              // 復元・スキル再付与の結果画面: 右端の変更後パネル (x: 79%-99%, y: 8%-86%)
+              sx = Math.round(w * 0.79);
+              sy = Math.round(h * 0.08);
+              sw = Math.round(w * 0.20);
+              sh = Math.round(h * 0.78);
+            } else if (cropMode === "full169" && w / h >= 1.55) {
+              // 強化リスト画面: 右から2番目の装備詳細パネル (x: 58%-82%, y: 8%-86%)
               sx = Math.round(w * 0.58);
               sy = Math.round(h * 0.08);
               sw = Math.round(w * 0.24);
