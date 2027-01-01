@@ -670,7 +670,10 @@
             </select>
           </label>
         </div>
-        <button class="btn-primary" onclick="addArtianCompare()">この構成を比較リストに追加</button>
+        <div class="row" style="gap:8px;">
+          <button class="btn-primary" onclick="addArtianCompare()" style="flex:1;">この構成を比較リストに追加</button>
+          <button onclick="recordCalcToArtianTable()" style="padding:10px 12px;border-color:var(--green);color:var(--green);font-weight:700;">厳選テーブルに記録</button>
+        </div>
       </div>
 
       <div>
@@ -686,6 +689,87 @@
           <div id="art-compare-panel" style="overflow-x:auto;"></div>
         </div>
       </div>
+    </div>
+
+    <!-- Artian Reroll Table Memo -->
+    <div class="card" style="margin-top:16px;" id="art-table-card">
+      <div class="card-title">
+        <span>厳選テーブルメモ（セーブ＆ロード記録・自動保存）</span>
+        <div class="row">
+          <button class="btn-sm" style="border-color:var(--accent);color:var(--accent);" onclick="consumeArtianRows(1)">先頭を1回消費</button>
+          <button class="btn-sm" id="art-tbl-undo-btn" onclick="undoArtianTable()" disabled>元に戻す</button>
+          <button class="btn-sm" onclick="copyArtianTableText()">テキストコピー</button>
+          <button class="btn-sm btn-danger" onclick="clearArtianTable()">このテーブルをクリア</button>
+        </div>
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">
+        ※ゲーム内の乱数を外部から先読みすることはできません。セーブ後にダミー作成で出た結果を順番に記録し、ロード後の消費回数管理に使います。
+      </div>
+
+      <div class="row" style="margin-bottom:10px;">
+        <label style="font-size:12.5px;">武器種:
+          <select id="art-tbl-wtype" onchange="onArtianTableSelectorChange()"></select>
+        </label>
+        <label style="font-size:12.5px;">テーブル種別:
+          <select id="art-tbl-kind" onchange="onArtianTableSelectorChange()">
+            <option value="normal_elem">通常アーティア（属性・状態異常）</option>
+            <option value="normal_none">通常アーティア（無属性）</option>
+            <option value="gog_restore" selected>巨戟アーティア（復元強化）</option>
+            <option value="gog_skill">巨戟アーティア（スキル厳選）</option>
+          </select>
+        </label>
+        <span id="art-tbl-count" class="badge">0件</span>
+      </div>
+
+      <div id="art-tbl-guide" style="margin-bottom:10px;"></div>
+
+      <!-- Restore quick input -->
+      <div id="art-tbl-input-restore" style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:10px;">
+        <div class="row" style="justify-content:space-between;margin-bottom:8px;">
+          <div class="row" style="gap:6px;">
+            <span style="font-size:12px;color:var(--muted);">入力中の復元5枠:</span>
+            <span id="art-tbl-buf" style="font-size:12.5px;font-weight:700;">（下のボタンで5枠入力）</span>
+          </div>
+          <div class="row">
+            <button class="btn-sm" onclick="popArtianBuf()">1つ戻す</button>
+            <button class="btn-sm btn-danger" onclick="clearArtianBuf()">クリア</button>
+          </div>
+        </div>
+        <div id="art-tbl-tier-row" class="row" style="margin-bottom:8px;gap:6px;">
+          <span style="font-size:12px;color:var(--muted);">段階:</span>
+          <button class="btn-sm" data-tier="0" onclick="setArtianQuickTier(0)">Ⅰ</button>
+          <button class="btn-sm" data-tier="1" onclick="setArtianQuickTier(1)">Ⅱ</button>
+          <button class="btn-sm" data-tier="2" onclick="setArtianQuickTier(2)">Ⅲ</button>
+          <button class="btn-sm" data-tier="3" onclick="setArtianQuickTier(3)">EX</button>
+        </div>
+        <div class="chip-wrap">
+          <span class="chip" onclick="pushArtianBuf('atk')">+ 基礎攻撃力(攻)</span>
+          <span class="chip" onclick="pushArtianBuf('aff')">+ 会心率(会)</span>
+          <span class="chip" onclick="pushArtianBuf('elem')">+ 属性(属)</span>
+          <span class="chip" onclick="pushArtianBuf('sharp')">+ 斬れ味(斬)</span>
+          <span class="chip" onclick="pushArtianBuf('ammo')">+ 装填数(装)</span>
+        </div>
+      </div>
+
+      <!-- Skill reroll input -->
+      <div id="art-tbl-input-skill" class="hidden" style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:10px;">
+        <datalist id="art-series-datalist"></datalist>
+        <div class="row" style="gap:8px;">
+          <input type="text" id="art-tbl-series" list="art-series-datalist" placeholder="シリーズスキル (例: 煌雷竜の力 / 黒蝕竜の力)" style="flex:1;" />
+          <input type="text" id="art-tbl-group" list="art-series-datalist" placeholder="グループスキル (例: ヌシの魂)" style="flex:1;" />
+        </div>
+      </div>
+
+      <div class="row" style="margin-bottom:12px;">
+        <input type="text" id="art-tbl-memo" placeholder="メモ（任意 例: 麻痺大剣に使う / 攻撃4斬れ味1）" style="flex:1;" />
+        <label style="font-size:12.5px;display:flex;align-items:center;gap:5px;cursor:pointer;">
+          <input type="checkbox" id="art-tbl-hit" />
+          <span style="color:var(--accent);font-weight:700;">★当たり</span>
+        </label>
+        <button class="btn-primary" id="art-tbl-add-btn" onclick="addArtianTableRow()" style="width:auto;padding:8px 16px;">#1回目として追加</button>
+      </div>
+
+      <div id="art-tbl-list" style="overflow-x:auto;"></div>
     </div>
   </section>
 
@@ -2317,6 +2401,7 @@
       `).join("");
       calcArtian();
       renderArtianCompare();
+      initArtianTableOnce();
     }
 
     function applyArtianPreset(preset) {
@@ -2487,6 +2572,290 @@
           <td>${x.elem > 0 ? `${x.elemLabel}${x.elem}` : "—"}</td>
           <td style="font-weight:700;color:${x.efr === bestEfr ? "var(--green)" : "var(--text)"};">${x.efr}</td>
           <td><button class="btn-sm btn-danger" onclick="artianCompareList.splice(${i},1);renderArtianCompare()">×</button></td>
+        </tr>`).join("")}
+      </table>`;
+    }
+
+    // ===== Artian Reroll Table Memo =====
+    const ARTIAN_TABLE_KEY = "mhwilds_artian_tables_v1";
+    const ARTIAN_TIER_LABELS = ["Ⅰ", "Ⅱ", "Ⅲ", "EX"];
+    const ARTIAN_KIND_LABELS = { atk: "攻", aff: "会", elem: "属", sharp: "斬", ammo: "装" };
+    let artianTables = {};
+    let artianTableUndo = null;
+    let artianBuf = [];
+    let artianQuickTier = 3;
+    let artianTableInited = false;
+
+    function escArt(s) {
+      return String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function loadArtianTables() {
+      try {
+        const raw = localStorage.getItem(ARTIAN_TABLE_KEY);
+        artianTables = raw ? JSON.parse(raw) : {};
+        if (!artianTables || typeof artianTables !== "object") artianTables = {};
+      } catch {
+        artianTables = {};
+      }
+    }
+
+    function saveArtianTables() {
+      try { localStorage.setItem(ARTIAN_TABLE_KEY, JSON.stringify(artianTables)); } catch {}
+    }
+
+    function getArtianTableKey() {
+      const w = document.getElementById("art-tbl-wtype").value;
+      const k = document.getElementById("art-tbl-kind").value;
+      return `${w}:${k}`;
+    }
+
+    function getCurrentArtianRows() {
+      const key = getArtianTableKey();
+      if (!Array.isArray(artianTables[key])) artianTables[key] = [];
+      return artianTables[key];
+    }
+
+    function initArtianTableOnce() {
+      if (artianTableInited) { renderArtianTable(); return; }
+      artianTableInited = true;
+      loadArtianTables();
+      const wsel = document.getElementById("art-tbl-wtype");
+      wsel.innerHTML = ARTIAN_WEAPONS.map(w => `<option value="${w.id}">${w.name}</option>`).join("");
+      const dl = document.getElementById("art-series-datalist");
+      if (META && Array.isArray(META.skills)) {
+        dl.innerHTML = META.skills
+          .filter(s => s.is_series_or_group)
+          .map(s => `<option value="${escArt(s.name)}"></option>`)
+          .join("");
+      }
+      setArtianQuickTier(3);
+      onArtianTableSelectorChange();
+    }
+
+    function onArtianTableSelectorChange() {
+      const kind = document.getElementById("art-tbl-kind").value;
+      const isSkill = kind === "gog_skill";
+      const isNormal = kind === "normal_elem" || kind === "normal_none";
+      document.getElementById("art-tbl-input-restore").classList.toggle("hidden", isSkill);
+      document.getElementById("art-tbl-input-skill").classList.toggle("hidden", !isSkill);
+      document.getElementById("art-tbl-tier-row").classList.toggle("hidden", isNormal);
+      renderArtianBuf();
+      renderArtianTable();
+    }
+
+    function setArtianQuickTier(t) {
+      artianQuickTier = t;
+      document.querySelectorAll("#art-tbl-tier-row button[data-tier]").forEach(btn => {
+        const on = Number(btn.dataset.tier) === t;
+        btn.style.borderColor = on ? "var(--accent)" : "";
+        btn.style.color = on ? "var(--accent)" : "";
+      });
+    }
+
+    function pushArtianBuf(kind) {
+      if (artianBuf.length >= 5) {
+        showToast("復元枠は最大5枠です");
+        return;
+      }
+      const tblKind = document.getElementById("art-tbl-kind").value;
+      const tier = (tblKind === "normal_elem" || tblKind === "normal_none") ? 0 : artianQuickTier;
+      artianBuf.push({ kind, tier });
+      renderArtianBuf();
+    }
+
+    function popArtianBuf() {
+      artianBuf.pop();
+      renderArtianBuf();
+    }
+
+    function clearArtianBuf() {
+      artianBuf = [];
+      renderArtianBuf();
+    }
+
+    function renderArtianBuf() {
+      const el = document.getElementById("art-tbl-buf");
+      if (!artianBuf.length) {
+        el.innerHTML = `<span style="color:var(--muted);font-weight:400;">（下のボタンで最大5枠入力）</span>`;
+        return;
+      }
+      el.innerHTML = artianBuf.map(x =>
+        `<span class="badge ${x.tier === 3 ? "req" : ""}">${ARTIAN_KIND_LABELS[x.kind]}${ARTIAN_TIER_LABELS[x.tier]}</span>`
+      ).join("");
+    }
+
+    function addArtianTableRow() {
+      const key = getArtianTableKey();
+      const rows = getCurrentArtianRows();
+      const tblKind = document.getElementById("art-tbl-kind").value;
+      const memo = document.getElementById("art-tbl-memo").value.trim();
+      const hit = document.getElementById("art-tbl-hit").checked;
+      let text = "";
+
+      if (tblKind === "gog_skill") {
+        const s1 = document.getElementById("art-tbl-series").value.trim();
+        const s2 = document.getElementById("art-tbl-group").value.trim();
+        if (!s1 && !s2 && !memo) {
+          showToast("シリーズスキルまたはグループスキルを入力してください");
+          return;
+        }
+        text = [s1, s2].filter(Boolean).join(" / ") || "(スキル未入力)";
+        document.getElementById("art-tbl-series").value = "";
+        document.getElementById("art-tbl-group").value = "";
+      } else {
+        if (!artianBuf.length) {
+          showToast("復元ボーナスを1枠以上入力してください");
+          return;
+        }
+        text = artianBuf.map(x => `${ARTIAN_KIND_LABELS[x.kind]}${ARTIAN_TIER_LABELS[x.tier]}`).join(" / ");
+        artianBuf = [];
+        renderArtianBuf();
+      }
+
+      artianTableUndo = { key, snapshot: JSON.parse(JSON.stringify(rows)) };
+      rows.push({ text, memo, hit });
+      saveArtianTables();
+      document.getElementById("art-tbl-memo").value = "";
+      document.getElementById("art-tbl-hit").checked = false;
+      renderArtianTable();
+      showToast(`#${rows.length}回目として記録しました`);
+    }
+
+    function recordCalcToArtianTable() {
+      initArtianOnce();
+      const st = computeArtianState();
+      document.getElementById("art-tbl-wtype").value = st.weapon.id;
+      const targetKind = st.gog === "none"
+        ? (st.elemKey === "none" ? "normal_none" : "normal_elem")
+        : "gog_restore";
+      document.getElementById("art-tbl-kind").value = targetKind;
+      onArtianTableSelectorChange();
+      const key = getArtianTableKey();
+      const rows = getCurrentArtianRows();
+      artianTableUndo = { key, snapshot: JSON.parse(JSON.stringify(rows)) };
+      rows.push({
+        text: st.restoreText,
+        memo: `${st.elemLabel} / 期待値${st.efr}`,
+        hit: false,
+      });
+      saveArtianTables();
+      renderArtianTable();
+      showToast(`厳選テーブルに #${rows.length}回目として記録しました`);
+      document.getElementById("art-table-card").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function toggleArtianRowHit(idx) {
+      const key = getArtianTableKey();
+      const rows = getCurrentArtianRows();
+      if (!rows[idx]) return;
+      artianTableUndo = { key, snapshot: JSON.parse(JSON.stringify(rows)) };
+      rows[idx].hit = !rows[idx].hit;
+      saveArtianTables();
+      renderArtianTable();
+    }
+
+    function deleteArtianRow(idx) {
+      const key = getArtianTableKey();
+      const rows = getCurrentArtianRows();
+      if (!rows[idx]) return;
+      artianTableUndo = { key, snapshot: JSON.parse(JSON.stringify(rows)) };
+      rows.splice(idx, 1);
+      saveArtianTables();
+      renderArtianTable();
+    }
+
+    function consumeArtianRows(count) {
+      const key = getArtianTableKey();
+      const rows = getCurrentArtianRows();
+      if (!rows.length) {
+        showToast("消費できる記録がありません");
+        return;
+      }
+      const n = Math.min(count, rows.length);
+      artianTableUndo = { key, snapshot: JSON.parse(JSON.stringify(rows)) };
+      rows.splice(0, n);
+      saveArtianTables();
+      renderArtianTable();
+      showToast(`先頭から ${n} 回分を消費しました`);
+    }
+
+    function undoArtianTable() {
+      if (!artianTableUndo) return;
+      artianTables[artianTableUndo.key] = artianTableUndo.snapshot;
+      artianTableUndo = null;
+      saveArtianTables();
+      renderArtianTable();
+      showToast("直前の操作を取り消しました");
+    }
+
+    function clearArtianTable() {
+      const key = getArtianTableKey();
+      const rows = getCurrentArtianRows();
+      if (!rows.length) return;
+      artianTableUndo = { key, snapshot: JSON.parse(JSON.stringify(rows)) };
+      artianTables[key] = [];
+      saveArtianTables();
+      renderArtianTable();
+      showToast("このテーブルをクリアしました（「元に戻す」で復元可）");
+    }
+
+    async function copyArtianTableText() {
+      const rows = getCurrentArtianRows();
+      if (!rows.length) { showToast("コピーする記録がありません"); return; }
+      const wname = (ARTIAN_WEAPONS.find(x => x.id === document.getElementById("art-tbl-wtype").value) || {}).name || "";
+      const ksel = document.getElementById("art-tbl-kind");
+      const klabel = ksel.options[ksel.selectedIndex].textContent;
+      const lines = [`[${wname} / ${klabel}]`];
+      rows.forEach((r, i) => {
+        lines.push(`#${i + 1}${r.hit ? " ★当たり" : ""}: ${r.text}${r.memo ? ` (${r.memo})` : ""}`);
+      });
+      await navigator.clipboard.writeText(lines.join("\n"));
+      showToast("テーブル記録をコピーしました");
+    }
+
+    function renderArtianTable() {
+      const rows = getCurrentArtianRows();
+      document.getElementById("art-tbl-count").textContent = `${rows.length}件`;
+      document.getElementById("art-tbl-add-btn").textContent = `#${rows.length + 1}回目として追加`;
+      const undoBtn = document.getElementById("art-tbl-undo-btn");
+      if (undoBtn) undoBtn.disabled = !artianTableUndo;
+
+      const guide = document.getElementById("art-tbl-guide");
+      const nextHitIdx = rows.findIndex(r => r.hit);
+      if (nextHitIdx >= 0) {
+        const rollNum = nextHitIdx + 1;
+        const dummyCount = nextHitIdx;
+        guide.innerHTML = `<div style="background:rgba(76,195,138,0.12);border:1px solid var(--green);border-radius:8px;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div style="font-size:13px;">
+            <strong style="color:var(--green);">次の当たり: #${rollNum}回目</strong>
+            （ダミーを <strong>${dummyCount}回</strong> 作成して消費 → <strong>${rollNum}回目</strong> で本番を作成）
+            <span style="color:var(--muted);margin-left:6px;">${escArt(rows[nextHitIdx].text)}</span>
+          </div>
+          <button class="btn-sm" style="border-color:var(--green);color:var(--green);" onclick="consumeArtianRows(${rollNum})">#${rollNum}まで一括消費</button>
+        </div>`;
+      } else {
+        guide.innerHTML = `<div style="font-size:12px;color:var(--muted);">当たり行に「★当たり」を付けると、ダミー消費回数と本番のタイミングをここに表示します。</div>`;
+      }
+
+      const listEl = document.getElementById("art-tbl-list");
+      if (!rows.length) {
+        listEl.innerHTML = `<div style="color:var(--muted);font-size:12.5px;">まだ記録がありません。上のボタンまたは左の「厳選テーブルに記録」から追加してください。</div>`;
+        return;
+      }
+      listEl.innerHTML = `<table class="armor-table">
+        <tr style="color:var(--muted);font-size:12px;">
+          <td style="width:52px;">回数</td><td>結果</td><td>メモ</td><td style="text-align:right;width:190px;">操作</td>
+        </tr>
+        ${rows.map((r, i) => `<tr style="${r.hit ? "background:rgba(240,180,41,0.08);" : ""}">
+          <td style="font-weight:700;color:${r.hit ? "var(--accent)" : "var(--text)"};">#${i + 1}</td>
+          <td>${r.hit ? `<span class="badge req">★当たり</span>` : ""}<strong>${escArt(r.text)}</strong></td>
+          <td style="font-size:12px;color:var(--muted);">${escArt(r.memo)}</td>
+          <td style="text-align:right;white-space:nowrap;">
+            <button class="btn-sm" style="${r.hit ? "border-color:var(--accent);color:var(--accent);" : ""}" onclick="toggleArtianRowHit(${i})">${r.hit ? "★解除" : "★当たり"}</button>
+            <button class="btn-sm" title="#1〜#${i + 1}を消費" onclick="consumeArtianRows(${i + 1})">ここまで消費</button>
+            <button class="btn-sm btn-danger" onclick="deleteArtianRow(${i})">×</button>
+          </td>
         </tr>`).join("")}
       </table>`;
     }
