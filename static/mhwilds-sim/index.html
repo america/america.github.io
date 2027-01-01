@@ -807,6 +807,7 @@
       <div class="card-title">
         <span>スクショ一括OCR読み取り（Linux / Windows / Mac ブラウザ完結）</span>
         <div class="row">
+          <button class="btn-sm" id="art-ocr-watch-btn" style="border-color:var(--blue);color:#8cc4ff;" onclick="toggleOcrFolderWatch()">フォルダ自動監視を開始</button>
           <button class="btn-sm" style="border-color:var(--green);color:var(--green);" onclick="exportOcrCsv()">CSVダウンロード</button>
           <button class="btn-sm" style="border-color:var(--accent);color:var(--accent);" onclick="sendOcrToMatrix()">横並びシートへ転記</button>
           <button class="btn-sm" onclick="sendOcrToSingleTable()">単体テーブルへ転記</button>
@@ -2974,6 +2975,72 @@
     let tesseractLoadPromise = null;
     let tesseractWorker = null;
     let artianOcrInited = false;
+    let ocrWatchDir = null;
+    let ocrWatchTimer = null;
+    let ocrWatchSeen = new Set();
+    let ocrWatchBusy = false;
+
+    async function toggleOcrFolderWatch() {
+      const btn = document.getElementById("art-ocr-watch-btn");
+      const statusEl = document.getElementById("art-ocr-status");
+      if (ocrWatchTimer) {
+        clearInterval(ocrWatchTimer);
+        ocrWatchTimer = null;
+        ocrWatchDir = null;
+        ocrWatchSeen.clear();
+        btn.textContent = "フォルダ自動監視を開始";
+        btn.style.borderColor = "var(--blue)";
+        btn.style.color = "#8cc4ff";
+        statusEl.textContent = "フォルダ自動監視を停止しました";
+        showToast("フォルダ自動監視を停止しました");
+        return;
+      }
+      if (typeof window.showDirectoryPicker !== "function") {
+        showToast("このブラウザはフォルダ自動監視に非対応です（Chrome / Edge / Brave対応）");
+        return;
+      }
+      try {
+        ocrWatchDir = await window.showDirectoryPicker({ mode: "read" });
+        ocrWatchSeen = new Set();
+        for await (const entry of ocrWatchDir.values()) {
+          if (entry.kind === "file") ocrWatchSeen.add(entry.name);
+        }
+        btn.textContent = `監視中: ${ocrWatchDir.name} (停止)`;
+        btn.style.borderColor = "var(--green)";
+        btn.style.color = "var(--green)";
+        statusEl.textContent = `監視中（${ocrWatchDir.name}）: Super+Print で保存された新しいスクショを自動取り込みします`;
+        showToast(`フォルダ監視を開始しました (${ocrWatchDir.name})`);
+        ocrWatchTimer = setInterval(pollOcrWatchDir, 2000);
+      } catch (e) {
+        if (e && e.name !== "AbortError") {
+          statusEl.textContent = `フォルダ監視エラー: ${e.message || e}`;
+        }
+      }
+    }
+
+    async function pollOcrWatchDir() {
+      if (!ocrWatchDir || ocrWatchBusy) return;
+      ocrWatchBusy = true;
+      try {
+        const fresh = [];
+        for await (const entry of ocrWatchDir.values()) {
+          if (entry.kind === "file" && /\.(png|jpe?g|webp)$/i.test(entry.name) && !ocrWatchSeen.has(entry.name)) {
+            ocrWatchSeen.add(entry.name);
+            fresh.push(entry);
+          }
+        }
+        if (fresh.length) {
+          fresh.sort((a, b) => a.name.localeCompare(b.name));
+          const files = [];
+          for (const e of fresh) files.push(await e.getFile());
+          await runArtianOcrFiles(files);
+        }
+      } catch (e) {
+        console.error(e);
+      } finally {
+        ocrWatchBusy = false;
+      }
+    }
 
     function initArtianOcrOnce() {
       if (artianOcrInited) return;
