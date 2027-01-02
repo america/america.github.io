@@ -3136,11 +3136,17 @@
 
       const diffPrev = meanAbsDiff(thumb, ocrScreenPrevThumb);
       ocrScreenPrevThumb = thumb;
+      // Big transition (closed result screen / reroll animation) -> arm for next roll
+      if (diffPrev > 18) {
+        ocrScreenLastSig = "";
+        ocrScreenLastOcrThumb = null;
+        return;
+      }
       // Wait until animation settles
       if (diffPrev > 8) return;
       // Skip if unchanged since last OCR (ignore smithy fire flicker)
       if (ocrScreenLastOcrThumb && meanAbsDiff(thumb, ocrScreenLastOcrThumb) < 7) return;
-      if (Date.now() - ocrScreenLastRecordAt < 2500) return;
+      if (Date.now() - ocrScreenLastRecordAt < 2000) return;
 
       ocrScreenBusy = true;
       ocrScreenLastOcrThumb = thumb;
@@ -3157,6 +3163,7 @@
           ? `${parsed.series}|${parsed.group}`
           : `${parsed.series}|${parsed.group}|${parsed.restoreText}`;
         if (!hasSignal) {
+          ocrScreenLastSig = "";
           statusEl.textContent = "画面監視中（装備詳細パネル待機中...）";
           return;
         }
