@@ -696,8 +696,8 @@
       <div class="card-title">
         <span>厳選テーブルメモ（セーブ＆ロード記録・自動保存）</span>
         <div class="row">
-          <button class="btn-sm" id="art-mode-matrix-btn" onclick="switchArtianTableMode('matrix')" style="border-color:var(--accent);color:var(--accent);">横並び比較シート（巨戟スキル）</button>
-          <button class="btn-sm" id="art-mode-single-btn" onclick="switchArtianTableMode('single')">単体テーブル（復元 / スキル）</button>
+          <button class="btn-sm" id="art-mode-matrix-btn" onclick="switchArtianTableMode('matrix')" style="border-color:var(--accent);color:var(--accent);">巨戟スキル厳選（横並び比較）</button>
+          <button class="btn-sm" id="art-mode-single-btn" onclick="switchArtianTableMode('single')">通常アーティア復元（単体テーブル）</button>
         </div>
       </div>
 
@@ -811,8 +811,8 @@
           <button class="btn-sm hidden" id="art-ocr-snap-btn" style="border-color:var(--accent);color:var(--accent);" onclick="captureOcrScreenOnce()">今の画面を1回記録</button>
           <button class="btn-sm" id="art-ocr-watch-btn" style="border-color:var(--blue);color:#8cc4ff;" onclick="toggleOcrFolderWatch()">フォルダ自動監視を開始</button>
           <button class="btn-sm" style="border-color:var(--green);color:var(--green);" onclick="exportOcrCsv()">CSVダウンロード</button>
-          <button class="btn-sm" style="border-color:var(--accent);color:var(--accent);" onclick="sendOcrToMatrix()">横並びシートへ転記</button>
-          <button class="btn-sm" onclick="sendOcrToSingleTable()">単体テーブルへ転記</button>
+          <button class="btn-sm" style="border-color:var(--accent);color:var(--accent);" onclick="sendOcrToMatrix()">巨戟シートへ転記</button>
+          <button class="btn-sm" onclick="sendOcrToSingleTable()">通常アーティア表へ転記</button>
           <button class="btn-sm btn-danger" onclick="clearOcrResults()">クリア</button>
         </div>
       </div>
@@ -824,14 +824,14 @@
         <div style="margin-top:8px;line-height:1.7;color:var(--text);">
           <div><strong>① 通常アーティア（復元ボーナス5枠の厳選）</strong></div>
           <ol style="margin:4px 0 8px 20px;padding:0;">
-            <li>下の「自動転記先」を <strong>「単体テーブル（通常アーティア復元厳選）」</strong> に変更し、当たり条件（例：物理なら <code>攻撃4＋斬れ味1</code>、属性チャアクなら <code>属性4＋斬れ味1</code>）を選ぶ</li>
+            <li>下の「自動転記先」を <strong>「通常アーティア復元（単体テーブル）」</strong> に変更し、当たり条件（例：物理なら <code>攻撃4＋斬れ味1</code>、属性チャアクなら <code>属性4＋斬れ味1</code>）を選ぶ</li>
             <li>ゲームで<strong>セーブ</strong> → 右上の <strong>「画面共有で完全自動読取」</strong> を押し、共有画面の <strong>「画面全体」タブ</strong> からモンハン画面を選ぶ</li>
             <li>余りパーツでダミー生産＆5/5強化を繰り返すと、復元5枠が自動記録され、当たりが出ると <strong>★当たり</strong> とダミー消費回数が自動表示される</li>
             <li><strong>セーブせずタイトルへ戻ってロード</strong> → 表示された回数ぶん不要パーツでダミー生産（未強化で解体OK）→ 当たり回で本命パーツを使って作成</li>
           </ol>
           <div><strong>② 巨戟アーティア（シリーズ / グループスキル厳選・横並びシート）</strong></div>
           <ol style="margin:4px 0 8px 20px;padding:0;">
-            <li>「自動転記先」を <strong>「横並びシート（巨戟スキル厳選）」</strong> にし、「横並び転記先の列」で今から回す武器・属性を選ぶ</li>
+            <li>「自動転記先」を <strong>「巨戟スキル厳選（横並び比較）」</strong> にし、「横並び転記先の列」で今から回す武器・属性を選ぶ</li>
             <li>ゲームで<strong>セーブ</strong> → <strong>「画面共有で完全自動読取」</strong> を開始してスキル再付与を回すと、結果が変わるたびに <code>#1, #2, #3...</code> へ自動追記される</li>
             <li>直前と同じスキルの連打は自動で弾きます（本当に同じスキルが2連続で出た場合のみ、赤い監視ボタン横の <strong>「今の画面を1回記録」</strong> で手動追加できます）</li>
             <li>セーブせずロード → 別の武器列に切り替えて同様に確認 → 各行で一番当たりに <code>★</code> を付け、上部の採用ルート通りに消費して本命を仕上げる</li>
@@ -857,8 +857,8 @@
         </label>
         <label style="font-size:12.5px;">自動転記先:
           <select id="art-ocr-auto-dest" onchange="onOcrAutoDestChange()">
-            <option value="matrix" selected>横並びシート（巨戟スキル厳選）</option>
-            <option value="normal_restore">単体テーブル（通常アーティア復元厳選）</option>
+            <option value="matrix" selected>巨戟スキル厳選（横並び比較）</option>
+            <option value="normal_restore">通常アーティア復元（単体テーブル）</option>
             <option value="none">転記しない（下の表のみ）</option>
           </select>
         </label>
