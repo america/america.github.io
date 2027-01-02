@@ -725,7 +725,7 @@
       <div id="art-tbl-single-wrap" class="hidden">
       <div class="row" style="justify-content:space-between;margin-bottom:8px;">
         <div style="font-size:12px;color:var(--muted);">
-          通常アーティア厳選手順：①セーブ → ②<strong>同じ武器種・レア8・属性(状態異常)あり</strong>の不要パーツでダミー生産＆5/5強化を記録（無属性は別テーブル） → ③★当たりが出たら<strong>セーブせずロード</strong> → ガイド回数ぶんダミー生産（未強化で解体OK）→ 本命パーツで作成
+          通常アーティア厳選手順：①ナナイロカネを事前に精錬して<strong>セーブ</strong> → ②<strong>同じ武器種・レア8・属性(状態異常)あり</strong>の不要パーツでダミー生産＆5/5強化を記録（無属性は別テーブル・<strong style="color:var(--red);">テスト中はエリア移動厳禁＝オートセーブ注意</strong>） → ③★当たりが出たら<strong>セーブせずロード</strong> → ガイド回数ぶんダミー生産（未強化で解体OK）→ 本命パーツで作成
         </div>
         <div class="row">
           <button class="btn-sm" style="border-color:var(--accent);color:var(--accent);" onclick="consumeArtianRows(1)">先頭を1回消費</button>
@@ -836,7 +836,7 @@
           <ol style="margin:4px 0 8px 20px;padding:0;">
             <li>上の表で <strong>「通常アーティア復元（単体テーブル）」</strong> を選び、<strong>武器種</strong> と <strong>テーブル種別</strong>（属性あり／無属性）を本命に合わせる</li>
             <li>下の「自動転記先」を <strong>「通常アーティア復元（単体テーブル）」</strong> にし、<strong>自動★当たり条件</strong>（物理なら <code>攻撃4＋斬れ味1</code>、属性チャアク等なら <code>属性4＋斬れ味1</code> など）を選ぶ</li>
-            <li>ゲームで<strong>セーブ</strong> → 「フォルダ自動監視」または「画面共有で完全自動読取」を開始</li>
+            <li>あらかじめナナイロカネを精錬してからゲームで<strong>セーブ</strong> → 「フォルダ自動監視」または「画面共有で完全自動読取」を開始<br><span style="color:var(--red);font-size:12px;">※<strong>重要：テスト開始からロードするまで絶対にエリア移動（ファストトラベル）しないでください</strong>（エリア移動するとオートセーブが走り、テスト消費分が確定して戻せなくなります）</span></li>
             <li>余りパーツでダミー生産＆5/5強化を繰り返す（表に <code>#1, #2, #3...</code> と自動記録され、条件一致で <strong>★当たり</strong> とダミー消費回数が緑枠に出る）<br><span style="color:var(--muted);font-size:12px;">※ダミーは必ず<strong>「本命と同じ武器種」「レア8」「属性・状態異常あり（同属性2パーツ以上）」</strong>で作ってください（別武器種や無属性は別テーブルになります）</span></li>
             <li>当たりが出たら<strong>セーブせずタイトルへ戻ってロード</strong> → 緑枠の回数ぶん不要パーツでダミー生産（未強化で解体OK）→ 当たり回だけ本命パーツで作って5/5強化</li>
           </ol>
