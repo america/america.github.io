@@ -808,6 +808,7 @@
         <span>スクショ一括OCR読み取り（Linux / Windows / Mac ブラウザ完結）</span>
         <div class="row">
           <button class="btn-sm" id="art-ocr-screen-btn" style="border-color:var(--green);color:var(--green);font-weight:700;" onclick="toggleOcrScreenWatch()">画面共有で完全自動読取</button>
+          <button class="btn-sm hidden" id="art-ocr-snap-btn" style="border-color:var(--accent);color:var(--accent);" onclick="captureOcrScreenOnce()">今の画面を1回記録</button>
           <button class="btn-sm" id="art-ocr-watch-btn" style="border-color:var(--blue);color:#8cc4ff;" onclick="toggleOcrFolderWatch()">フォルダ自動監視を開始</button>
           <button class="btn-sm" style="border-color:var(--green);color:var(--green);" onclick="exportOcrCsv()">CSVダウンロード</button>
           <button class="btn-sm" style="border-color:var(--accent);color:var(--accent);" onclick="sendOcrToMatrix()">横並びシートへ転記</button>
@@ -821,20 +822,27 @@
       <details style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:12.5px;">
         <summary style="cursor:pointer;font-weight:700;color:var(--accent);">使い方ガイド（初めての方へ・クリックで開く）</summary>
         <div style="margin-top:8px;line-height:1.7;color:var(--text);">
-          <div><strong>おすすめ：画面共有で完全自動読取（PCブラウザ・スクショ不要）</strong></div>
+          <div><strong>① 通常アーティア（復元ボーナス5枠の厳選）</strong></div>
           <ol style="margin:4px 0 8px 20px;padding:0;">
-            <li>下の「横並び転記先の列」で、今から回す武器・属性を選ぶ</li>
-            <li>右上の <strong>「画面共有で完全自動読取」</strong> を押す</li>
-            <li>ブラウザの共有画面が出たら <strong>「画面全体」タブ</strong>（または「ウィンドウ」タブ）からモンハン画面を選んで「共有」</li>
-            <li>あとはゲーム内でスキル再付与／復元を回すだけで、結果画面が変わるたびに自動記録されます（タブを開いたままなら毎回やり直す必要はありません。厳選が終わったら「停止」を押してください）</li>
+            <li>下の「自動転記先」を <strong>「単体テーブル（通常アーティア復元厳選）」</strong> に変更し、当たり条件（例：物理なら <code>攻撃4＋斬れ味1</code>、属性チャアクなら <code>属性4＋斬れ味1</code>）を選ぶ</li>
+            <li>ゲームで<strong>セーブ</strong> → 右上の <strong>「画面共有で完全自動読取」</strong> を押し、共有画面の <strong>「画面全体」タブ</strong> からモンハン画面を選ぶ</li>
+            <li>余りパーツでダミー生産＆5/5強化を繰り返すと、復元5枠が自動記録され、当たりが出ると <strong>★当たり</strong> とダミー消費回数が自動表示される</li>
+            <li><strong>セーブせずタイトルへ戻ってロード</strong> → 表示された回数ぶん不要パーツでダミー生産（未強化で解体OK）→ 当たり回で本命パーツを使って作成</li>
+          </ol>
+          <div><strong>② 巨戟アーティア（シリーズ / グループスキル厳選・横並びシート）</strong></div>
+          <ol style="margin:4px 0 8px 20px;padding:0;">
+            <li>「自動転記先」を <strong>「横並びシート（巨戟スキル厳選）」</strong> にし、「横並び転記先の列」で今から回す武器・属性を選ぶ</li>
+            <li>ゲームで<strong>セーブ</strong> → <strong>「画面共有で完全自動読取」</strong> を開始してスキル再付与を回すと、結果が変わるたびに <code>#1, #2, #3...</code> へ自動追記される</li>
+            <li>直前と同じスキルの連打は自動で弾きます（本当に同じスキルが2連続で出た場合のみ、赤い監視ボタン横の <strong>「今の画面を1回記録」</strong> で手動追加できます）</li>
+            <li>セーブせずロード → 別の武器列に切り替えて同様に確認 → 各行で一番当たりに <code>★</code> を付け、上部の採用ルート通りに消費して本命を仕上げる</li>
           </ol>
           <div><strong>その他の取り込み方法</strong></div>
           <ul style="margin:4px 0 8px 20px;padding:0;">
-            <li><strong>フォルダ自動監視（Chrome系）</strong>：スクショ保存フォルダを選んでおくと、新しいスクショを自動で取り込みます</li>
+            <li><strong>フォルダ自動監視（Chrome系）</strong>：スクショ保存フォルダを選んでおくと、新しいスクショを自動で取り込みます（1回1ファイルなので同じ結果の連続も確実に記録）</li>
             <li><strong>手動取り込み（スマホ・PS5画像など）</strong>：下の枠へドラッグ＆ドロップ、クリックして選択、または <code>Ctrl+V</code> 貼り付け</li>
           </ul>
           <div style="color:var(--muted);font-size:12px;">
-            ※初回のみ日本語OCR辞書をブラウザへ読み込むため数秒かかります。誤読がある場合は下の表で直接修正できます。ゲーム本体やメモリには一切触れないため安全です。
+            ※タブを開いたままなら画面共有は最初の1回だけでOKです（厳選が終わったら「停止」を押してください）。映像・画像は外部送信されず、ゲーム本体にも一切触れません。
           </div>
         </div>
       </details>
@@ -3041,6 +3049,8 @@
         btn.style.borderColor = "var(--green)";
         btn.style.color = "var(--green)";
       }
+      const snapBtn = document.getElementById("art-ocr-snap-btn");
+      if (snapBtn) snapBtn.classList.add("hidden");
       if (msg) {
         const statusEl = document.getElementById("art-ocr-status");
         if (statusEl) statusEl.textContent = msg;
@@ -3075,6 +3085,8 @@
         btn.textContent = "画面監視中（クリックで停止）";
         btn.style.borderColor = "var(--red)";
         btn.style.color = "var(--red)";
+        const snapBtn = document.getElementById("art-ocr-snap-btn");
+        if (snapBtn) snapBtn.classList.remove("hidden");
         await getOcrWorker((m) => { statusEl.textContent = m; });
         statusEl.textContent = "画面監視中: ゲーム内で再付与／復元するたびに自動で読み取って横並びシートへ追記します";
         showToast("画面共有・完全自動読取を開始しました");
@@ -3139,6 +3151,46 @@
       return cv;
     }
 
+    async function captureOcrScreenOnce() {
+      if (!ocrScreenStream || ocrScreenBusy) return;
+      const v = document.getElementById("art-ocr-video");
+      if (!v || !v.videoWidth || !v.videoHeight) return;
+      ocrScreenBusy = true;
+      const statusEl = document.getElementById("art-ocr-status");
+      try {
+        const cropMode = document.getElementById("art-ocr-crop").value;
+        const rect = getCropRect(v.videoWidth, v.videoHeight, cropMode);
+        statusEl.textContent = "今の画面を手動OCR解析中...";
+        const worker = await getOcrWorker((m) => { statusEl.textContent = m; });
+        const cv = preprocessVideoFrame(v, rect);
+        const { data } = await worker.recognize(cv);
+        const parsed = parseArtianOcrText(data && data.text ? data.text : "");
+        const dest = (document.getElementById("art-ocr-auto-dest") || {}).value || "matrix";
+        const ts = new Date().toTimeString().slice(0, 8);
+        const rec = Object.assign({ file: `snap_${ts}` }, parsed);
+        artianOcrResults.push(rec);
+        renderOcrResults();
+        ocrScreenLastRecordAt = Date.now();
+        if (dest === "matrix") {
+          ocrScreenLastSig = `${parsed.series}|${parsed.group}`;
+          appendOcrItemsToMatrix([rec]);
+          statusEl.textContent = `手動記録しました (${ts}): ${parsed.series || "—"} / ${parsed.group || "—"}`;
+          showToast(`手動記録: ${parsed.series || ""} / ${parsed.group || ""}`);
+        } else if (dest === "normal_restore") {
+          ocrScreenLastSig = parsed.restoreText;
+          const hit = appendOcrItemsToNormalTable([rec]);
+          statusEl.textContent = `${hit ? "★当たり検出！" : "手動記録しました"} (${ts}): ${parsed.restoreText}`;
+          showToast(hit ? `★当たり検出！ ${parsed.restoreText}` : `手動記録: ${parsed.restoreText}`);
+        } else {
+          statusEl.textContent = `手動記録しました (${ts})`;
+        }
+      } catch (e) {
+        statusEl.textContent = `解析エラー: ${e.message || e}`;
+      } finally {
+        ocrScreenBusy = false;
+      }
+    }
+
     async function pollOcrScreenFrame() {
       if (!ocrScreenStream || ocrScreenBusy) return;
       const v = document.getElementById("art-ocr-video");
@@ -3149,12 +3201,6 @@
 
       const diffPrev = meanAbsDiff(thumb, ocrScreenPrevThumb);
       ocrScreenPrevThumb = thumb;
-      // Big transition (closed result screen / reroll animation) -> arm for next roll
-      if (diffPrev > 18) {
-        ocrScreenLastSig = "";
-        ocrScreenLastOcrThumb = null;
-        return;
-      }
       // Wait until animation settles
       if (diffPrev > 8) return;
       // Skip if unchanged since last OCR (ignore smithy fire flicker)
@@ -3171,21 +3217,23 @@
         const { data } = await worker.recognize(cv);
         const parsed = parseArtianOcrText(data && data.text ? data.text : "");
         const dest = (document.getElementById("art-ocr-auto-dest") || {}).value || "matrix";
+        // Require complete signal to prevent half-read garbage rows
         const hasSignal = dest === "normal_restore"
-          ? Boolean(parsed.restoreText)
-          : Boolean(parsed.series || parsed.group || parsed.restoreText);
+          ? Boolean(parsed.restoreText && parsed.restoreText.split("/").length >= 3)
+          : dest === "matrix"
+            ? Boolean(parsed.series && parsed.group)
+            : Boolean(parsed.series || parsed.group || parsed.restoreText);
         const sig = dest === "normal_restore"
           ? parsed.restoreText
-          : (dest === "matrix" && (parsed.series || parsed.group))
+          : dest === "matrix"
             ? `${parsed.series}|${parsed.group}`
             : `${parsed.series}|${parsed.group}|${parsed.restoreText}`;
         if (!hasSignal) {
-          ocrScreenLastSig = "";
-          statusEl.textContent = "画面監視中（装備詳細パネル待機中...）";
+          statusEl.textContent = "画面監視中（結果パネル待機中...）";
           return;
         }
         if (sig === ocrScreenLastSig) {
-          statusEl.textContent = `画面監視中（直前と同一結果をスキップ: ${sig}）`;
+          statusEl.textContent = `画面監視中（直前と同一のためスキップ: ${parsed.series || parsed.restoreText}）`;
           return;
         }
         ocrScreenLastSig = sig;
