@@ -3090,7 +3090,7 @@
         await getOcrWorker((m) => { statusEl.textContent = m; });
         statusEl.textContent = "画面監視中: ゲーム内で再付与／復元するたびに自動で読み取って横並びシートへ追記します";
         showToast("画面共有・完全自動読取を開始しました");
-        ocrScreenTimer = setInterval(pollOcrScreenFrame, 1200);
+        ocrScreenTimer = setInterval(pollOcrScreenFrame, 600);
       } catch (e) {
         stopOcrScreenWatch("");
         if (e && e.name !== "NotAllowedError" && e.name !== "AbortError") {
@@ -3205,7 +3205,7 @@
       if (diffPrev > 8) return;
       // Skip if unchanged since last OCR (ignore smithy fire flicker)
       if (ocrScreenLastOcrThumb && meanAbsDiff(thumb, ocrScreenLastOcrThumb) < 7) return;
-      if (Date.now() - ocrScreenLastRecordAt < 2000) return;
+      if (Date.now() - ocrScreenLastRecordAt < 1000) return;
 
       ocrScreenBusy = true;
       ocrScreenLastOcrThumb = thumb;
