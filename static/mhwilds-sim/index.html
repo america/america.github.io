@@ -3234,6 +3234,7 @@
       const cropMode = document.getElementById("art-ocr-crop").value;
       if (cropMode === "result_after" && !isResultAfterPanel(v)) {
         ocrScreenPrevThumb = null;
+        ocrScreenLastOcrThumb = null;
         return;
       }
       const rect = getCropRect(v.videoWidth, v.videoHeight, cropMode);
@@ -3243,12 +3244,11 @@
       ocrScreenPrevThumb = thumb;
       // Wait until animation settles
       if (diffPrev > 8) return;
-      // Skip only if skill+restore area is virtually identical to last OCR
+      // Skip only if skill+restore area is virtually identical to last SUCCESSFUL OCR
       if (ocrScreenLastOcrThumb && meanAbsDiff(thumb, ocrScreenLastOcrThumb) < 2.0) return;
       if (Date.now() - ocrScreenLastRecordAt < 1000) return;
 
       ocrScreenBusy = true;
-      ocrScreenLastOcrThumb = thumb;
       const statusEl = document.getElementById("art-ocr-status");
       try {
         statusEl.textContent = "画面変化を検知 → 自動OCR解析中...";
@@ -3272,6 +3272,7 @@
           statusEl.textContent = "画面監視中（結果パネル待機中...）";
           return;
         }
+        ocrScreenLastOcrThumb = thumb;
         if (sig === ocrScreenLastSig) {
           statusEl.textContent = `画面監視中（直前と同一のためスキップ: ${parsed.series || parsed.restoreText}）`;
           return;
@@ -3540,11 +3541,11 @@
         const c = l.replace(/\s+/g, "");
         if (/増強/.test(c)) continue;
         let kind = "";
-        if (/基礎攻撃力強化|攻撃力強化/.test(c)) kind = "攻";
-        else if (/会心率強化|会心強化/.test(c)) kind = "会";
-        else if (/属性強化/.test(c)) kind = "属";
-        else if (/斬れ味|切れ味/.test(c)) kind = "斬";
-        else if (/装填数/.test(c)) kind = "装";
+        if (/斬れ味|切れ味|れ味|味強化|\+30/.test(c)) kind = "斬";
+        else if (/属性|屈性/.test(c) && /強化|\+[3-9]0|\+1[01]0/.test(c)) kind = "属";
+        else if (/基礎|攻撃/.test(c) && /強化|\+(5|6|9|12)/.test(c)) kind = "攻";
+        else if (/会心/.test(c) && /強化|\+(5|6|8|10)/.test(c)) kind = "会";
+        else if (/装填/.test(c)) kind = "装";
         if (!kind) continue;
         let tier = "Ⅰ";
         if (/EX|ＥＸ/i.test(c)) tier = "EX";
