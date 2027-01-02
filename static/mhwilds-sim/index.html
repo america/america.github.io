@@ -725,7 +725,7 @@
       <div id="art-tbl-single-wrap" class="hidden">
       <div class="row" style="justify-content:space-between;margin-bottom:8px;">
         <div style="font-size:12px;color:var(--muted);">
-          ※ゲーム内の乱数を外部から先読みすることはできません。セーブ後にダミー作成で出た結果を順番に記録し、ロード後の消費回数管理に使います。
+          通常アーティア厳選手順：①セーブ → ②不要パーツでダミー生産＆5/5強化を記録 → ③★当たりが出たら<strong>セーブせずロード</strong> → ガイド回数ぶんダミー生産（未強化で解体OK）→ 本命パーツで作成
         </div>
         <div class="row">
           <button class="btn-sm" style="border-color:var(--accent);color:var(--accent);" onclick="consumeArtianRows(1)">先頭を1回消費</button>
@@ -847,12 +847,25 @@
             <option value="whole">画像全体（トリミング済みスクショ用）</option>
           </select>
         </label>
-        <label style="font-size:12.5px;">横並び転記先の列:
+        <label style="font-size:12.5px;">自動転記先:
+          <select id="art-ocr-auto-dest" onchange="onOcrAutoDestChange()">
+            <option value="matrix" selected>横並びシート（巨戟スキル厳選）</option>
+            <option value="normal_restore">単体テーブル（通常アーティア復元厳選）</option>
+            <option value="none">転記しない（下の表のみ）</option>
+          </select>
+        </label>
+        <label id="art-ocr-col-wrap" style="font-size:12.5px;">横並び転記先の列:
           <select id="art-ocr-target-col"></select>
         </label>
-        <label style="font-size:12.5px;display:flex;align-items:center;gap:5px;cursor:pointer;">
-          <input type="checkbox" id="art-ocr-auto-matrix" checked />
-          <span style="color:var(--green);font-weight:700;">解析後に自動で横並びシートへ転記</span>
+        <label id="art-ocr-goal-wrap" class="hidden" style="font-size:12.5px;">通常アーティア自動★当たり条件:
+          <select id="art-ocr-restore-goal">
+            <option value="atk4_sharp1" selected>攻撃4 ＋ 斬れ味1（物理ゴール）</option>
+            <option value="atk3_sharp1">攻撃3以上 ＋ 斬れ味1以上（物理実用）</option>
+            <option value="elem4_sharp1">属性4 ＋ 斬れ味1（属性チャアク等ゴール）</option>
+            <option value="elem3_sharp1">属性3以上 ＋ 斬れ味1以上（属性実用）</option>
+            <option value="atk5">攻撃5（物理理論値）</option>
+            <option value="none">自動★なし（手動のみ）</option>
+          </select>
         </label>
       </div>
 
@@ -3157,18 +3170,22 @@
         const cv = preprocessVideoFrame(v, rect);
         const { data } = await worker.recognize(cv);
         const parsed = parseArtianOcrText(data && data.text ? data.text : "");
-        const hasSignal = Boolean(parsed.series || parsed.group || parsed.restoreText);
-        const autoMatrix = document.getElementById("art-ocr-auto-matrix");
-        const sig = (autoMatrix && autoMatrix.checked && (parsed.series || parsed.group))
-          ? `${parsed.series}|${parsed.group}`
-          : `${parsed.series}|${parsed.group}|${parsed.restoreText}`;
+        const dest = (document.getElementById("art-ocr-auto-dest") || {}).value || "matrix";
+        const hasSignal = dest === "normal_restore"
+          ? Boolean(parsed.restoreText)
+          : Boolean(parsed.series || parsed.group || parsed.restoreText);
+        const sig = dest === "normal_restore"
+          ? parsed.restoreText
+          : (dest === "matrix" && (parsed.series || parsed.group))
+            ? `${parsed.series}|${parsed.group}`
+            : `${parsed.series}|${parsed.group}|${parsed.restoreText}`;
         if (!hasSignal) {
           ocrScreenLastSig = "";
           statusEl.textContent = "画面監視中（装備詳細パネル待機中...）";
           return;
         }
         if (sig === ocrScreenLastSig) {
-          statusEl.textContent = `画面監視中（直前と同一結果をスキップ: ${parsed.series || ""} / ${parsed.group || ""}）`;
+          statusEl.textContent = `画面監視中（直前と同一結果をスキップ: ${sig}）`;
           return;
         }
         ocrScreenLastSig = sig;
@@ -3177,11 +3194,17 @@
         const rec = Object.assign({ file: `screen_${ts}` }, parsed);
         artianOcrResults.push(rec);
         renderOcrResults();
-        if (autoMatrix && autoMatrix.checked) {
+        if (dest === "matrix") {
           appendOcrItemsToMatrix([rec]);
+          statusEl.textContent = `自動記録しました (${ts}): ${parsed.series || "—"} / ${parsed.group || "—"}`;
+          showToast(`自動記録: ${parsed.series || ""} / ${parsed.group || ""}`);
+        } else if (dest === "normal_restore") {
+          const hit = appendOcrItemsToNormalTable([rec]);
+          statusEl.textContent = `${hit ? "★当たり検出！" : "自動記録しました"} (${ts}): ${parsed.restoreText}`;
+          showToast(hit ? `★当たり検出！ ${parsed.restoreText}` : `通常アーティア記録: ${parsed.restoreText}`);
+        } else {
+          statusEl.textContent = `自動記録しました (${ts}): ${parsed.series || "—"} / ${parsed.group || "—"} [${parsed.restoreText || "—"}]`;
         }
-        statusEl.textContent = `自動記録しました (${ts}): ${parsed.series || "—"} / ${parsed.group || "—"} ${parsed.restoreText ? `[${parsed.restoreText}]` : ""}`;
-        showToast(`自動記録: ${parsed.series || ""} / ${parsed.group || ""}`);
       } catch (e) {
         console.error(e);
       } finally {
@@ -3479,11 +3502,15 @@
           newlyParsed.push(rec);
           renderOcrResults();
         }
-        const autoMatrix = document.getElementById("art-ocr-auto-matrix");
-        if (autoMatrix && autoMatrix.checked && newlyParsed.length) {
+        const dest = (document.getElementById("art-ocr-auto-dest") || {}).value || "matrix";
+        if (dest === "matrix" && newlyParsed.length) {
           appendOcrItemsToMatrix(newlyParsed);
           statusEl.textContent = `完了: ${files.length}枚を解析し、横並びシートへ自動転記しました（合計 ${artianOcrResults.length}件）`;
           showToast(`${files.length}枚を解析＆横並びシートへ自動転記しました`);
+        } else if (dest === "normal_restore" && newlyParsed.length) {
+          const anyHit = appendOcrItemsToNormalTable(newlyParsed);
+          statusEl.textContent = `完了: ${files.length}枚を解析し、通常アーティアテーブルへ自動転記しました${anyHit ? "（★当たり検出！）" : ""}`;
+          showToast(anyHit ? `★当たり検出！通常アーティアテーブルへ転記しました` : `${files.length}枚を通常アーティアテーブルへ転記しました`);
         } else {
           statusEl.textContent = `完了: ${files.length}枚のスクショを解析しました（合計 ${artianOcrResults.length}件）`;
           showToast(`${files.length}枚のスクショを解析しました`);
@@ -3543,6 +3570,68 @@
       a.click();
       URL.revokeObjectURL(a.href);
       showToast(`CSVをダウンロードしました（${artianOcrResults.length}件）`);
+    }
+
+    function onOcrAutoDestChange() {
+      const dest = (document.getElementById("art-ocr-auto-dest") || {}).value || "matrix";
+      document.getElementById("art-ocr-col-wrap").classList.toggle("hidden", dest !== "matrix");
+      document.getElementById("art-ocr-goal-wrap").classList.toggle("hidden", dest !== "normal_restore");
+      if (dest === "normal_restore") {
+        switchArtianTableMode("single");
+        const ksel = document.getElementById("art-tbl-kind");
+        if (ksel && ksel.value !== "normal_elem" && ksel.value !== "normal_none") {
+          ksel.value = "normal_elem";
+          onArtianTableSelectorChange();
+        }
+      } else if (dest === "matrix") {
+        switchArtianTableMode("matrix");
+      }
+    }
+
+    function matchNormalArtianGoal(restoreText, goal) {
+      if (!restoreText || !goal || goal === "none") return false;
+      const parts = String(restoreText).split("/").map(s => s.trim()).filter(Boolean);
+      const cnt = { atk: 0, aff: 0, elem: 0, sharp: 0, ammo: 0 };
+      parts.forEach(p => {
+        if (p.startsWith("攻")) cnt.atk++;
+        else if (p.startsWith("会")) cnt.aff++;
+        else if (p.startsWith("属")) cnt.elem++;
+        else if (p.startsWith("斬")) cnt.sharp++;
+        else if (p.startsWith("装")) cnt.ammo++;
+      });
+      if (goal === "atk4_sharp1") return cnt.atk >= 4 && cnt.sharp >= 1;
+      if (goal === "atk3_sharp1") return cnt.atk >= 3 && cnt.sharp >= 1;
+      if (goal === "elem4_sharp1") return cnt.elem >= 4 && cnt.sharp >= 1;
+      if (goal === "elem3_sharp1") return cnt.elem >= 3 && cnt.sharp >= 1;
+      if (goal === "atk5") return cnt.atk >= 5;
+      return false;
+    }
+
+    function appendOcrItemsToNormalTable(items) {
+      if (!items || !items.length) return false;
+      switchArtianTableMode("single");
+      const ksel = document.getElementById("art-tbl-kind");
+      if (ksel && ksel.value !== "normal_elem" && ksel.value !== "normal_none") {
+        ksel.value = "normal_elem";
+        onArtianTableSelectorChange();
+      }
+      const goal = (document.getElementById("art-ocr-restore-goal") || {}).value || "atk4_sharp1";
+      const key = getArtianTableKey();
+      const rows = getCurrentArtianRows();
+      artianTableUndo = { key, snapshot: JSON.parse(JSON.stringify(rows)) };
+      let anyHit = false;
+      items.forEach(r => {
+        const hit = matchNormalArtianGoal(r.restoreText, goal);
+        if (hit) anyHit = true;
+        rows.push({
+          text: r.restoreText || "(復元未検出)",
+          memo: r.elem && r.elem !== "不明" ? r.elem : "",
+          hit,
+        });
+      });
+      saveArtianTables();
+      renderArtianTable();
+      return anyHit;
     }
 
     function appendOcrItemsToMatrix(items) {
