@@ -3127,11 +3127,14 @@
     }
 
     function sampleVideoThumb(video, rect) {
-      const tw = 64, th = 120;
+      // Focus diff check on the lower half (発動スキル + 復元ボーナス) so text-only changes are always detected
+      const tw = 64, th = 64;
       const cv = document.createElement("canvas");
       cv.width = tw; cv.height = th;
       const ctx = cv.getContext("2d");
-      ctx.drawImage(video, rect.sx, rect.sy, rect.sw, rect.sh, 0, 0, tw, th);
+      const subY = rect.sy + Math.round(rect.sh * 0.45);
+      const subH = Math.round(rect.sh * 0.50);
+      ctx.drawImage(video, rect.sx, subY, rect.sw, subH, 0, 0, tw, th);
       const d = ctx.getImageData(0, 0, tw, th).data;
       const out = new Uint8Array(tw * th);
       for (let i = 0, p = 0; i < d.length; i += 4, p++) {
@@ -3218,8 +3221,8 @@
       ocrScreenPrevThumb = thumb;
       // Wait until animation settles
       if (diffPrev > 8) return;
-      // Skip if unchanged since last OCR (ignore smithy fire flicker)
-      if (ocrScreenLastOcrThumb && meanAbsDiff(thumb, ocrScreenLastOcrThumb) < 7) return;
+      // Skip only if skill+restore area is virtually identical to last OCR
+      if (ocrScreenLastOcrThumb && meanAbsDiff(thumb, ocrScreenLastOcrThumb) < 2.0) return;
       if (Date.now() - ocrScreenLastRecordAt < 1000) return;
 
       ocrScreenBusy = true;
