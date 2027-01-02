@@ -819,30 +819,44 @@
       <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">
         加工屋の「巨戟アーティアの復元強化」「スキルの再付与」画面を自動で読み取り、横並びシートへの転記や CSV 出力ができます（映像・画像は外部送信されず、ブラウザ内のみで処理されます）。
       </div>
-      <details style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:12.5px;">
-        <summary style="cursor:pointer;font-weight:700;color:var(--accent);">使い方ガイド（初めての方へ・クリックで開く）</summary>
-        <div style="margin-top:8px;line-height:1.7;color:var(--text);">
-          <div><strong>① 通常アーティア（復元ボーナス5枠の厳選）</strong></div>
+      <details style="background:var(--bg);border:1px solid rgba(240,180,41,0.55);border-radius:8px;padding:10px 12px;margin-bottom:10px;font-size:12.5px;">
+        <summary style="cursor:pointer;font-weight:700;color:var(--accent);">【必読】厳選の進め方と使い方ガイド（初めての方はここを開いてください）</summary>
+        <div style="margin-top:8px;line-height:1.75;color:var(--text);">
+          <div style="margin-bottom:6px;"><strong>全体の流れ（この順番で進めます）</strong><br>
+          Step 1: 通常アーティアで復元5枠の「種類」を厳選 → Step 2: 巨戟アーティアへ進化 → Step 3: 巨戟のスキル厳選（横並び比較） → Step 4: 「同じ構成で再復元」でEX化</div>
+
+          <div style="margin-bottom:6px;"><strong>自動読み取りの選び方（2種類）</strong>
+            <ul style="margin:2px 0 6px 20px;padding:0;">
+              <li><strong>フォルダ自動監視（おすすめ・確実）</strong>：スクショ保存フォルダを選んでおき、結果画面でスクショを撮るだけ。ボタン連打で即閉じしても・同じ結果が連続しても<strong>取りこぼしゼロ</strong>です（Chrome / Edge / Brave対応）。</li>
+              <li><strong>画面共有で完全自動読取（スクショ不要）</strong>：共有ダイアログの<strong>「画面全体」タブ</strong>（または「ウィンドウ」タブ）からゲーム画面を選択。結果が出たら<strong>1〜2秒待って表が1行増えたのを確認してから閉じてください</strong>（1秒未満で連打閉じすると取りこぼすことがあります）。</li>
+            </ul>
+          </div>
+
+          <div><strong>① 通常アーティア（復元ボーナス5枠の厳選）の手順</strong></div>
           <ol style="margin:4px 0 8px 20px;padding:0;">
-            <li>下の「自動転記先」を <strong>「通常アーティア復元（単体テーブル）」</strong> に変更し、当たり条件（例：物理なら <code>攻撃4＋斬れ味1</code>、属性チャアクなら <code>属性4＋斬れ味1</code>）を選ぶ</li>
-            <li>ゲームで<strong>セーブ</strong> → 右上の <strong>「画面共有で完全自動読取」</strong> を押し、共有画面の <strong>「画面全体」タブ</strong> からモンハン画面を選ぶ</li>
-            <li>余りパーツでダミー生産＆5/5強化を繰り返すと、復元5枠が自動記録され、当たりが出ると <strong>★当たり</strong> とダミー消費回数が自動表示される<br><span style="color:var(--muted);font-size:12px;">※ダミーは必ず<strong>「本命と同じ武器種」「レア8」「属性・状態異常あり（同属性2パーツ以上）」</strong>で作ってください（別武器種や無属性は別テーブルになります）</span></li>
-            <li><strong>セーブせずタイトルへ戻ってロード</strong> → 表示された回数ぶん不要パーツでダミー生産（未強化で解体OK）→ 当たり回で本命パーツを使って作成</li>
+            <li>上の表で <strong>「通常アーティア復元（単体テーブル）」</strong> を選び、<strong>武器種</strong> と <strong>テーブル種別</strong>（属性あり／無属性）を本命に合わせる</li>
+            <li>下の「自動転記先」を <strong>「通常アーティア復元（単体テーブル）」</strong> にし、<strong>自動★当たり条件</strong>（物理なら <code>攻撃4＋斬れ味1</code>、属性チャアク等なら <code>属性4＋斬れ味1</code> など）を選ぶ</li>
+            <li>ゲームで<strong>セーブ</strong> → 「フォルダ自動監視」または「画面共有で完全自動読取」を開始</li>
+            <li>余りパーツでダミー生産＆5/5強化を繰り返す（表に <code>#1, #2, #3...</code> と自動記録され、条件一致で <strong>★当たり</strong> とダミー消費回数が緑枠に出る）<br><span style="color:var(--muted);font-size:12px;">※ダミーは必ず<strong>「本命と同じ武器種」「レア8」「属性・状態異常あり（同属性2パーツ以上）」</strong>で作ってください（別武器種や無属性は別テーブルになります）</span></li>
+            <li>当たりが出たら<strong>セーブせずタイトルへ戻ってロード</strong> → 緑枠の回数ぶん不要パーツでダミー生産（未強化で解体OK）→ 当たり回だけ本命パーツで作って5/5強化</li>
           </ol>
-          <div><strong>② 巨戟アーティア（シリーズ / グループスキル厳選・横並びシート）</strong></div>
+
+          <div><strong>② 巨戟アーティア（シリーズ / グループスキル厳選）の手順</strong></div>
           <ol style="margin:4px 0 8px 20px;padding:0;">
-            <li>「自動転記先」を <strong>「巨戟スキル厳選（横並び比較）」</strong> にし、「横並び転記先の列」で今から回す武器・属性を選ぶ</li>
-            <li>ゲームで<strong>セーブ</strong> → <strong>「画面共有で完全自動読取」</strong> を開始してスキル再付与を回すと、結果が変わるたびに <code>#1, #2, #3...</code> へ自動追記される</li>
-            <li>直前と同じスキルの連打は自動で弾きます（本当に同じスキルが2連続で出た場合のみ、赤い監視ボタン横の <strong>「今の画面を1回記録」</strong> で手動追加できます）</li>
-            <li>セーブせずロード → 別の武器列に切り替えて同様に確認 → 各行で一番当たりに <code>★</code> を付け、上部の採用ルート通りに消費して本命を仕上げる</li>
+            <li>「自動転記先」を <strong>「巨戟スキル厳選（横並び比較）」</strong> にし、「横並び転記先の列」で今から回す武器・属性を選ぶ（上の表で列の追加・変更も可能）</li>
+            <li>ゲームで<strong>セーブ</strong> → 監視を開始してスキル再付与を回すと <code>#1, #2, #3...</code> へ自動記録される（画面共有時に本当に同じスキルが2連続で出た場合のみ、監視中に出る <strong>「今の画面を1回記録」</strong> で手動追加）</li>
+            <li>セーブせずロード → 別武器の列に切り替えて同様に確認 → 各行で一番当たりに <code>★</code> を付け、上部の採用ルート通りに他武器で消費しながら本命を仕上げる</li>
           </ol>
-          <div><strong>その他の取り込み方法</strong></div>
-          <ul style="margin:4px 0 8px 20px;padding:0;">
-            <li><strong>フォルダ自動監視（Chrome系）</strong>：スクショ保存フォルダを選んでおくと、新しいスクショを自動で取り込みます（1回1ファイルなので同じ結果の連続も確実に記録）</li>
-            <li><strong>手動取り込み（スマホ・PS5画像など）</strong>：下の枠へドラッグ＆ドロップ、クリックして選択、または <code>Ctrl+V</code> 貼り付け</li>
-          </ul>
+
+          <div style="margin-bottom:6px;"><strong>取りこぼしたときのフォロー（やり直さずに直す方法）</strong>
+            <ul style="margin:2px 0 6px 20px;padding:0;">
+              <li><strong>通常アーティア復元</strong>：作ったダミーは所持リストに残っています。加工屋の「復元強化」または「解体」画面でその武器にカーソルを合わせて5枠を確認し、上の <code>+ 基礎攻撃力(攻)</code> などのボタンで5枠押して <strong>「#N回目として追加」</strong> で補えばそのまま続けられます。</li>
+              <li><strong>巨戟スキル厳選</strong>：結果画面がまだ開いているなら監視ボタン横の <strong>「今の画面を1回記録」</strong> で即追記できます。すでに閉じてしまった場合は、表の該当セルをプルダウンで手動補完するか、セーブせずロードしてやり直してください。</li>
+            </ul>
+          </div>
+
           <div style="color:var(--muted);font-size:12px;">
-            ※<strong>取りこぼし防止の注意</strong>：画面共有（自動読取）は結果画面を1秒未満で連打閉じすると抜けることがあります。結果が出たら<strong>1〜2秒待って1行増えたのを確認してから閉じてください</strong>。連打で確実に回したい場合は<strong>「フォルダ自動監視」</strong>（結果画面でスクショ保存）を使うと取りこぼしません。<br>
+            ※スマホやPS5画像の場合は、下の点線枠へドラッグ＆ドロップ／ファイル選択／<code>Ctrl+V</code> 貼り付けで読み取れます。<br>
             ※タブを開いたままなら画面共有は最初の1回だけでOKです（厳選が終わったら「停止」を押してください）。映像・画像は外部送信されず、ゲーム本体にも一切触れません。
           </div>
         </div>
