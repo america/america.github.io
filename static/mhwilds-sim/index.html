@@ -3209,11 +3209,33 @@
       }
     }
 
+    function isResultAfterPanel(video) {
+      const w = video.videoWidth, h = video.videoHeight;
+      if (!w || !h || w / h < 1.55) return true;
+      const sx = Math.round(w * 0.82), sy = Math.round(h * 0.78);
+      const sw = Math.max(8, Math.round(w * 0.15)), sh = Math.max(8, Math.round(h * 0.08));
+      const cv = document.createElement("canvas");
+      cv.width = 32; cv.height = 16;
+      const ctx = cv.getContext("2d");
+      ctx.drawImage(video, sx, sy, sw, sh, 0, 0, 32, 16);
+      const d = ctx.getImageData(0, 0, 32, 16).data;
+      let olive = 0;
+      const total = 32 * 16;
+      for (let i = 0; i < d.length; i += 4) {
+        if ((d[i + 1] - d[i + 2] > 35) && (d[i] - d[i + 2] > 30)) olive++;
+      }
+      return (olive / total) >= 0.35;
+    }
+
     async function pollOcrScreenFrame() {
       if (!ocrScreenStream || ocrScreenBusy) return;
       const v = document.getElementById("art-ocr-video");
       if (!v || !v.videoWidth || !v.videoHeight) return;
       const cropMode = document.getElementById("art-ocr-crop").value;
+      if (cropMode === "result_after" && !isResultAfterPanel(v)) {
+        ocrScreenPrevThumb = null;
+        return;
+      }
       const rect = getCropRect(v.videoWidth, v.videoHeight, cropMode);
       const thumb = sampleVideoThumb(v, rect);
 
