@@ -3007,6 +3007,7 @@
     let ocrScreenPrevThumb = null;
     let ocrScreenLastOcrThumb = null;
     let ocrScreenLastSig = "";
+    let ocrScreenLastRecordAt = 0;
 
     function stopOcrScreenWatch(msg) {
       if (ocrScreenTimer) { clearInterval(ocrScreenTimer); ocrScreenTimer = null; }
@@ -3019,6 +3020,7 @@
       ocrScreenPrevThumb = null;
       ocrScreenLastOcrThumb = null;
       ocrScreenLastSig = "";
+      ocrScreenLastRecordAt = 0;
       ocrScreenBusy = false;
       const btn = document.getElementById("art-ocr-screen-btn");
       if (btn) {
@@ -3136,8 +3138,9 @@
       ocrScreenPrevThumb = thumb;
       // Wait until animation settles
       if (diffPrev > 8) return;
-      // Skip if unchanged since last OCR
-      if (ocrScreenLastOcrThumb && meanAbsDiff(thumb, ocrScreenLastOcrThumb) < 4) return;
+      // Skip if unchanged since last OCR (ignore smithy fire flicker)
+      if (ocrScreenLastOcrThumb && meanAbsDiff(thumb, ocrScreenLastOcrThumb) < 7) return;
+      if (Date.now() - ocrScreenLastRecordAt < 2500) return;
 
       ocrScreenBusy = true;
       ocrScreenLastOcrThumb = thumb;
@@ -3149,7 +3152,10 @@
         const { data } = await worker.recognize(cv);
         const parsed = parseArtianOcrText(data && data.text ? data.text : "");
         const hasSignal = Boolean(parsed.series || parsed.group || parsed.restoreText);
-        const sig = `${parsed.series}|${parsed.group}|${parsed.restoreText}`;
+        const autoMatrix = document.getElementById("art-ocr-auto-matrix");
+        const sig = (autoMatrix && autoMatrix.checked && (parsed.series || parsed.group))
+          ? `${parsed.series}|${parsed.group}`
+          : `${parsed.series}|${parsed.group}|${parsed.restoreText}`;
         if (!hasSignal) {
           statusEl.textContent = "画面監視中（装備詳細パネル待機中...）";
           return;
@@ -3159,11 +3165,11 @@
           return;
         }
         ocrScreenLastSig = sig;
+        ocrScreenLastRecordAt = Date.now();
         const ts = new Date().toTimeString().slice(0, 8);
         const rec = Object.assign({ file: `screen_${ts}` }, parsed);
         artianOcrResults.push(rec);
         renderOcrResults();
-        const autoMatrix = document.getElementById("art-ocr-auto-matrix");
         if (autoMatrix && autoMatrix.checked) {
           appendOcrItemsToMatrix([rec]);
         }
