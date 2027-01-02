@@ -3212,11 +3212,12 @@
     function isResultAfterPanel(video) {
       const w = video.videoWidth, h = video.videoHeight;
       if (!w || !h || w / h < 1.55) return true;
-      const sx = Math.round(w * 0.82), sy = Math.round(h * 0.78);
-      const sw = Math.max(8, Math.round(w * 0.15)), sh = Math.max(8, Math.round(h * 0.08));
       const cv = document.createElement("canvas");
       cv.width = 32; cv.height = 16;
       const ctx = cv.getContext("2d");
+      // 1. Right-most panel must have olive-green result-after tint
+      const sx = Math.round(w * 0.82), sy = Math.round(h * 0.78);
+      const sw = Math.max(8, Math.round(w * 0.15)), sh = Math.max(8, Math.round(h * 0.08));
       ctx.drawImage(video, sx, sy, sw, sh, 0, 0, 32, 16);
       const d = ctx.getImageData(0, 0, 32, 16).data;
       let olive = 0;
@@ -3224,7 +3225,21 @@
       for (let i = 0; i < d.length; i += 4) {
         if ((d[i + 1] - d[i + 2] > 35) && (d[i] - d[i + 2] > 30)) olive++;
       }
-      return (olive / total) >= 0.35;
+      if ((olive / total) < 0.35) return false;
+
+      // 2. Center-lower area must be empty (no 強化リスト/解体リスト UI text)
+      const cv2 = document.createElement("canvas");
+      cv2.width = 64; cv2.height = 64;
+      const ctx2 = cv2.getContext("2d");
+      ctx2.drawImage(video, Math.round(w * 0.43), Math.round(h * 0.50), Math.round(w * 0.16), Math.round(h * 0.35), 0, 0, 64, 64);
+      const d2 = ctx2.getImageData(0, 0, 64, 64).data;
+      let bright = 0;
+      const total2 = 64 * 64;
+      for (let i = 0; i < d2.length; i += 4) {
+        const lum = 0.299 * d2[i] + 0.587 * d2[i + 1] + 0.114 * d2[i + 2];
+        if (lum > 160) bright++;
+      }
+      return (bright / total2) < 0.003;
     }
 
     async function pollOcrScreenFrame() {
