@@ -3259,7 +3259,7 @@
         const dest = (document.getElementById("art-ocr-auto-dest") || {}).value || "matrix";
         // Require complete signal to prevent half-read garbage rows
         const hasSignal = dest === "normal_restore"
-          ? Boolean(parsed.restoreText && parsed.restoreText.split("/").length >= 3)
+          ? Boolean(parsed.restoreText && parsed.restoreText.split("/").length === 5)
           : dest === "matrix"
             ? Boolean(parsed.series && parsed.group)
             : Boolean(parsed.series || parsed.group || parsed.restoreText);
